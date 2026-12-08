@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Emblem Vector Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,700;1,700&family=Aref+Ruqaa:wght@700&family=Bungee&family=Cairo:wght@800;900&family=Changa:wght@800&family=Cinzel:wght@800&family=Fredoka:wght@700&family=Kufam:wght@800&family=Lalezar&family=Lobster&family=Marhey:wght@700&family=Pacifico&family=Reem+Kufi:wght@700&family=Rakkas&family=Rubik+Bubbles&family=Rubik+Glitch&family=Tajawal:wght@800;900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #11161d;
+      --panel: #19212b;
+      --border: #2a3644;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #3b82f6;
+      --amber: #f59e0b;
+      --navy-dark: #153852;
+      --navy-mid: #1C4868;
+      --cream: #FAF9F6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+    header {
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      font-size: 16px;
+      margin: 0;
+      font-weight: 600;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select, input[type="color"], input[type="text"] {
+      background: #232e3c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    input[type="text"] { cursor: text; }
+    button:hover { background: #2c3a4b; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.danger { background: #7f1d1d; border-color: #991b1b; }
+    button.active-toggle { background: #1e3a5f; border-color: var(--accent); color: #fff; }
+    button.amber-btn { background: #78350f; border-color: #d97706; color: #fef3c7; font-weight: 600; }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      width: 100%;
+      flex: 1;
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+    }
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px;
+      background: #0d1117;
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+    }
+    svg#emblemCanvas {
+      width: min(88vw, 540px);
+      height: min(88vw, 540px);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: box-shadow 0.2s ease;
+    }
+    svg#emblemCanvas.node-editing {
+      box-shadow: 0 0 0 2.5px var(--amber), 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    .gesture-bar {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 540px;
+    }
+    /* Contextual Node-Edit Drawer / HUD shown when double-tapping a vector shape */
+    .node-edit-panel {
+      width: min(88vw, 540px);
+      background: #1a2332;
+      border: 1.5px solid var(--amber);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .node-edit-panel.visible {
+      display: flex;
+    }
+    .node-edit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .node-edit-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fbbf24;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .node-edit-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .node-edit-controls button {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .node-edit-sub {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    aside {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
+    }
+    @media (max-width: 860px) {
+      aside {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        padding: 12px;
+      }
+    }
+    .section {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #141b24;
+    }
+    .section h2 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .row label {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 68px;
+    }
+    .row input[type="range"] { flex: 1; }
+    .shape-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .shape-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      background: #1d2633;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .shape-item.active {
+      border-color: var(--accent);
+      background: #1f324d;
+    }
+    .shape-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .shape-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .clip-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #233042;
+      color: #93c5fd;
+      border: 1px solid #334863;
+      flex-shrink: 0;
+    }
+    .shape-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .mini-btn {
+      padding: 3px 6px;
+      font-size: 11px;
+      border-radius: 4px;
+      line-height: 1.2;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      background: #0d1117;
+      color: #c9d1d9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      resize: vertical;
+    }
+
+    .color-control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      background: #1a2330;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .color-control-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .color-control-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .color-preview-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #11161d;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 7px;
+      cursor: pointer;
+    }
+    .color-swatch-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+    .color-hex-text {
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .swatch-strip {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
+    .quick-swatch {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 24px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255,255,255,0.25);
+      padding: 0;
+      cursor: pointer;
+    }
+    .quick-swatch:hover {
+      transform: scale(1.08);
+      border-color: #fff;
+    }
+    .spectrum-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .spectrum-drawer.open {
+      display: flex;
+    }
+    .sv-square {
+      position: relative;
+      width: 100%;
+      height: 120px;
+      border-radius: 6px;
+      cursor: crosshair;
+      touch-action: none;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .sv-square-white {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, #ffffff, rgba(255,255,255,0));
+    }
+    .sv-square-black {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, #000000, rgba(0,0,0,0));
+    }
+    .sv-cursor {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 0 0 1.5px #000, 0 2px 5px rgba(0,0,0,0.6);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .hue-strip {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+      cursor: ew-resize;
+      touch-action: none;
+      border: 1px solid var(--border);
+    }
+    .hue-thumb {
+      position: absolute;
+      top: -2px;
+      width: 10px;
+      height: 24px;
+      border-radius: 3px;
+      background: #fff;
+      border: 1.5px solid #000;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .hex-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hex-input-row input[type="text"] {
+      flex: 1;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-width: 0;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Emblem Interactive SVG Editor</h1>
+    <div class="toolbar">
+      <button id="undoBtn" onclick="undo()" disabled>Undo</button>
+      <select id="shapePresetSelect" aria-label="Choose shape preset">
+        <option value="anchor">Anchor Arch</option>
+        <option value="circle">Circle Disc</option>
+        <option value="circle-ring">Hollow Ring (Full Circle)</option>
+        <option value="crescent">Crescent Moon</option>
+        <option value="semi-arch">Semi-Circle Bridge Arch</option>
+        <option value="wave">S-Curve Wave Ribbon</option>
+        <option value="fin">Tapered Fin / Hook</option>
+        <option value="pill">Stadium Pill / Capsule</option>
+        <option value="shield">Heraldic Shield</option>
+        <option value="star4">4-Point Sparkle Star</option>
+        <option value="diamond">Curved Diamond / Lozenge</option>
+        <option value="teardrop">Water Droplet / Leaf</option>
+        <option value="chevron">Curved Chevron / Wing</option>
+        <option value="hexagon">Rounded Hexagon</option>
+      </select>
+      <button class="primary" onclick="addSelectedPresetShape()">+ Add Shape</button>
+      <button id="clipToggleBtn" onclick="toggleSelectedClipMode()">Selected: Outside Too</button>
+      <button onclick="duplicateSelected()">Copy Selected</button>
+      <button class="danger" onclick="deleteSelected()">Delete</button>
+      <button onclick="downloadSVG()">Export SVG</button>
+      <button onclick="downloadPNG()">Export PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="canvas-wrap">
+      <svg id="emblemCanvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+        <defs>
+          <clipPath id="inner-disc">
+            <circle id="innerDiscCircle" cx="500" cy="500" r="262" />
+          </clipPath>
+        </defs>
+
+        <!-- Background -->
+        <rect id="bgRect" width="1000" height="1000" fill="#FAF9F6" />
+
+        <!-- Subtle guide circle when selected shape extends outside the emblem -->
+        <circle
+          id="clipGuideCircle"
+          pointer-events="none"
+          cx="500"
+          cy="500"
+          r="262"
+          fill="none"
+          stroke="#3b82f6"
+          stroke-width="2"
+          stroke-dasharray="8 6"
+          opacity="0"
+        />
+
+        <!-- Shapes layer -->
+        <g id="shapesLayer"></g>
+
+        <!-- Outer Circular Ring (interactive: tap to select ring, drag/pinch to expand or contract) -->
+        <circle
+          id="outerRingHit"
+          cx="500"
+          cy="500"
+          r="269.5"
+          fill="none"
+          stroke="rgba(0,0,0,0.001)"
+          stroke-width="44"
+          style="cursor: pointer;"
+        />
+        <circle
+          id="outerRing"
+          pointer-events="none"
+          cx="500"
+          cy="500"
+          r="269.5"
+          fill="none"
+          stroke="#153852"
+          stroke-width="15"
+        />
+
+
+        <!-- Interactive Control Handles Overlay (shown only in Node Edit mode) -->
+        <g id="handlesLayer"></g>
+      </svg>
+
+      <!-- Contextual Node-Editing Panel (opens on double-tap of a vector shape) -->
+      <div id="nodeEditPanel" class="node-edit-panel">
+        <div class="node-edit-header">
+          <span class="node-edit-title" id="nodeEditTitle">Shape Handle Editor</span>
+          <button class="primary" onclick="exitNodeEditMode()" style="padding:5px 12px;font-size:12px;">Done Editing</button>
+        </div>
+        <div class="node-edit-controls">
+          <button id="handleViewModeBtn" class="active-toggle" onclick="cycleHandleVisibilityMode()">Handles: Active Point Only</button>
+          <button onclick="subdivideSelectedSegment()">+ Split Curve (Add Point)</button>
+          <button onclick="smoothSelectedAnchor()">Smooth Corner</button>
+          <button class="danger" onclick="removeSelectedAnchor()">Remove Point</button>
+        </div>
+        <div class="node-edit-sub" id="nodeEditHint">
+          Tap a <b>blue square</b> to select a corner point, then drag it or its <b>gold curve handles</b>. Double-tap canvas or tap <b>Done Editing</b> to return to normal move/pinch mode.
+        </div>
+      </div>
+
+      <div class="gesture-bar" id="gestureBar">
+        Single-tap to select &bull; 1 finger drag to move &bull; 2 fingers to pinch-scale &amp; twist-rotate &bull; <b>Double-tap a shape to edit its curve handles</b>
+      </div>
+    </div>
+
+    <aside>
+      <div class="section">
+        <h2>Type Font</h2>
+        <div class="row">
+          <label>Text / Letter</label>
+          <input id="letterInput" type="text" value="" maxlength="16" style="flex:1;min-width:80px;" placeholder="Enter text or letter..." />
+        </div>
+        <div class="row">
+          <label>Type Font</label>
+          <select id="fontFamilySelect" style="flex:1;">
+            <optgroup label="Fun English / Latin Styles">
+              <option value="'Fredoka', sans-serif">Bubblegum Rounded (Fredoka)</option>
+              <option value="'Bungee', sans-serif">Arcade Block (Bungee)</option>
+              <option value="'Pacifico', cursive">Retro Surf Script (Pacifico)</option>
+              <option value="'Lobster', cursive">Bold Swirl Script (Lobster)</option>
+              <option value="'Cinzel', serif">Royal Carved Serif (Cinzel)</option>
+              <option value="'Rubik Bubbles', cursive">Puffy Bubbles (Rubik Bubbles)</option>
+              <option value="'Rubik Glitch', cursive">Cyber Glitch (Rubik Glitch)</option>
+            </optgroup>
+            <optgroup label="Fun Arabic Styles">
+              <option value="'Marhey', sans-serif">Playful Brush Arabic (Marhey)</option>
+              <option value="'Lalezar', sans-serif">Chunky Display Arabic (Lalezar)</option>
+              <option value="'Aref Ruqaa', serif">Calligraphic Ruqaa (Aref Ruqaa)</option>
+              <option value="'Rakkas', cursive">Flamboyant Swash Arabic (Rakkas)</option>
+              <option value="'Reem Kufi', sans-serif">Geometric Kufi (Reem Kufi)</option>
+              <option value="'Cairo', sans-serif">Crisp Modern Arabic (Cairo)</option>
+              <option value="'Changa', sans-serif">Sporty Rounded Arabic (Changa)</option>
+              <option value="'Amiri', serif">Classic Naskh / Diwan (Amiri)</option>
+            </optgroup>
+            <optgroup label="Standard System Fonts">
+              <option value="Georgia, 'Times New Roman', serif">Classic Serif (Georgia)</option>
+              <option value="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Clean Sans</option>
+              <option value="ui-monospace, SFMono-Regular, Menlo, monospace">Monospace</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <button class="primary" onclick="addTypeFontLabel()" style="width:100%;">+ Add Type Font</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Layers (Top = Front, Bottom = Back)</h2>
+        <div id="shapeList" class="shape-list"></div>
+        <div class="row" style="margin-top:8px;margin-bottom:0;">
+          <button onclick="moveLayerUp()" style="flex:1;">Bring Forward</button>
+          <button onclick="moveLayerDown()" style="flex:1;">Send Backward</button>
+          <button class="danger" onclick="clearAllShapes()" style="flex:0 0 auto;">Clear All</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Transform &amp; Stretch</h2>
+        <p class="hint" style="margin-bottom:8px;">
+          Drag with 1 finger to move, pinch/twist with 2 fingers to resize and rotate, or <b>double-tap any vector shape</b> to open its curve handle editor.
+        </p>
+        <div class="row">
+          <label>Scale X</label>
+          <input id="scaleX" type="range" min="0.2" max="2.5" step="0.02" value="1" oninput="applyTransformFromSliders()" />
+          <span id="scaleXVal" style="font-size:12px;width:36px;">1.00</span>
+        </div>
+        <div class="row">
+          <label>Scale Y</label>
+          <input id="scaleY" type="range" min="0.2" max="2.5" step="0.02" value="1" oninput="applyTransformFromSliders()" />
+          <span id="scaleYVal" style="font-size:12px;width:36px;">1.00</span>
+        </div>
+        <div class="row">
+          <label>Rotate</label>
+          <input id="rotateDeg" type="range" min="-180" max="180" step="1" value="0" oninput="applyTransformFromSliders()" />
+          <span id="rotateVal" style="font-size:12px;width:36px;">0°</span>
+        </div>
+        <!-- Fill Color Control -->
+        <div class="color-control-group" id="fillColorGroup">
+          <div class="color-control-header">
+            <span class="color-control-title">Fill Color</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="color-preview-pill" onclick="toggleSpectrumDrawer('fill')" title="Open full color spectrum">
+                <span class="color-swatch-box" id="fillSwatchBox" style="background:#1C4868;"></span>
+                <span class="color-hex-text" id="fillColorHex">#1C4868</span>
+              </div>
+              <button class="mini-btn" onclick="toggleSpectrumDrawer('fill')" id="fillSpectrumBtn">Spectrum</button>
+            </div>
+          </div>
+          <div class="swatch-strip" id="fillQuickSwatches"></div>
+          <div class="spectrum-drawer" id="fillSpectrumDrawer"></div>
+        </div>
+
+        <!-- Item Border Control -->
+        <div class="color-control-group" id="strokeColorGroup">
+          <div class="color-control-header">
+            <span class="color-control-title">Item Border</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="color-preview-pill" onclick="toggleSpectrumDrawer('stroke')" title="Open full border spectrum">
+                <span class="color-swatch-box" id="strokeSwatchBox" style="background:#FAF9F6;"></span>
+                <span class="color-hex-text" id="strokeColorHex">#FAF9F6</span>
+              </div>
+              <button class="mini-btn" onclick="toggleSpectrumDrawer('stroke')" id="strokeSpectrumBtn">Spectrum</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:2px;">
+            <label style="min-width:44px;">Width</label>
+            <input id="strokeWidth" type="range" min="0" max="24" step="0.5" value="0" oninput="updateSelectedStrokeWidth(this.value, true)" onchange="updateSelectedStrokeWidth(this.value, false)" />
+            <span id="strokeWidthVal" style="font-size:12px;width:36px;text-align:right;">0px</span>
+          </div>
+          <div class="swatch-strip" id="strokeQuickSwatches"></div>
+          <div class="spectrum-drawer" id="strokeSpectrumDrawer"></div>
+        </div>
+
+        <!-- Outer Circle Ring Control -->
+        <div class="color-control-group" id="ringColorGroup">
+          <div class="color-control-header">
+            <span class="color-control-title">Circle Ring</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="color-preview-pill" onclick="toggleSpectrumDrawer('ring')" title="Open full ring spectrum">
+                <span class="color-swatch-box" id="ringSwatchBox" style="background:#153852;"></span>
+                <span class="color-hex-text" id="ringColorHex">#153852</span>
+              </div>
+              <button class="mini-btn" onclick="toggleSpectrumDrawer('ring')" id="ringSpectrumBtn">Spectrum</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:2px;">
+            <label style="min-width:56px;">Size</label>
+            <input id="ringRadiusSlider" type="range" min="110" max="465" step="0.5" value="269.5" oninput="updateOuterRingRadius(this.value, true)" onchange="updateOuterRingRadius(this.value, false)" />
+            <span id="ringRadiusVal" style="font-size:12px;width:44px;text-align:right;">270px</span>
+          </div>
+          <div class="row" style="margin-bottom:2px;">
+            <label style="min-width:56px;">Thick</label>
+            <input id="ringWidthSlider" type="range" min="2" max="44" step="1" value="15" oninput="updateOuterRingWidth(this.value, true)" onchange="updateOuterRingWidth(this.value, false)" />
+            <span id="ringWidthVal" style="font-size:12px;width:44px;text-align:right;">15px</span>
+          </div>
+          <div class="swatch-strip" id="ringQuickSwatches"></div>
+          <div class="spectrum-drawer" id="ringSpectrumDrawer"></div>
+        </div>
+        <div class="row">
+          <button onclick="flipHorizontal()">Mirror Horiz</button>
+          <button onclick="flipVertical()">Flip Vert</button>
+          <button onclick="toggleNodeEditForSelected()" id="editNodesBtn">Edit Handles</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Clean SVG Output</h2>
+        <textarea id="svgCodeOutput" readonly></textarea>
+        <div class="row" style="margin-top:6px;margin-bottom:0;">
+          <button onclick="copySVGCode()" style="width:100%;">Copy SVG Code</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const svg = document.getElementById("emblemCanvas");
+    const shapesLayer = document.getElementById("shapesLayer");
+    const handlesLayer = document.getElementById("handlesLayer");
+    const clipGuideCircle = document.getElementById("clipGuideCircle");
+    const shapeListEl = document.getElementById("shapeList");
+    const svgCodeOutput = document.getElementById("svgCodeOutput");
+    const nodeEditPanel = document.getElementById("nodeEditPanel");
+    const nodeEditTitle = document.getElementById("nodeEditTitle");
+    const handleViewModeBtn = document.getElementById("handleViewModeBtn");
+    const editNodesBtn = document.getElementById("editNodesBtn");
+
+    // Node editing state: handles are hidden until the user double-taps a shape (or taps Edit Handles)
+    let isNodeEditing = false;
+    let activeAnchorIdx = 0; // Which anchor point is focused in node-edit mode
+    let showAllBezierHandles = false; // false = show curve handles only for selected anchor (uncluttered!)
+    let selectedId = null;
+    let shapeCounter = 1;
+    const undoStack = [];
+    const MAX_UNDO = 40;
+
+    let shapes = [];
+    let outerRingColor = "#153852";
+    let outerRingRadius = 269.5;
+    let outerRingWidth = 15;
+    let ringSelected = false;
+    let baselineSnapshot = null;
+
+    function cloneState() {
+      return {
+        shapes: JSON.parse(JSON.stringify(shapes)),
+        selectedId,
+        outerRingColor,
+        outerRingRadius,
+        outerRingWidth
+      };
+    }
+
+    function pushUndoSnapshot() {
+      undoStack.push(cloneState());
+      if (undoStack.length > MAX_UNDO) {
+        undoStack.shift();
+      }
+      updateUndoButton();
+    }
+
+    function updateUndoButton() {
+      document.getElementById("undoBtn").disabled = undoStack.length === 0;
+    }
+
+    function undo() {
+      if (!undoStack.length) return;
+      const prev = undoStack.pop();
+      shapes = prev.shapes;
+      selectedId = prev.selectedId;
+      if (prev.outerRingColor) {
+        outerRingColor = prev.outerRingColor;
+      }
+      if (typeof prev.outerRingRadius === "number") {
+        outerRingRadius = prev.outerRingRadius;
+      }
+      if (typeof prev.outerRingWidth === "number") {
+        outerRingWidth = prev.outerRingWidth;
+      }
+      const sel = shapes.find(item => item.id === selectedId);
+      if (!sel || sel.kind === "type-label") {
+        isNodeEditing = false;
+      } else if (activeAnchorIdx >= sel.segments.length) {
+        activeAnchorIdx = Math.max(0, sel.segments.length - 1);
+      }
+      updateUndoButton();
+      resetSlidersForSelection();
+      render();
+    }
+
+    function enterNodeEditMode(shapeId) {
+      const s = shapes.find(item => item.id === shapeId);
+      if (!s || s.kind === "type-label") return;
+      selectedId = shapeId;
+      isNodeEditing = true;
+      if (activeAnchorIdx >= s.segments.length) {
+        activeAnchorIdx = 0;
+      }
+      resetSlidersForSelection();
+      render();
+    }
+
+    function exitNodeEditMode() {
+      isNodeEditing = false;
+      render();
+    }
+
+    function toggleNodeEditForSelected() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s || s.kind === "type-label") return;
+      if (isNodeEditing) {
+        exitNodeEditMode();
+      } else {
+        enterNodeEditMode(s.id);
+      }
+    }
+
+    function cycleHandleVisibilityMode() {
+      showAllBezierHandles = !showAllBezierHandles;
+      render();
+    }
+
+    function subdivideSelectedSegment() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s || s.kind === "type-label" || !s.segments.length) return;
+      pushUndoSnapshot();
+      const idx = Math.max(0, Math.min(activeAnchorIdx, s.segments.length - 1));
+      const p0 = idx === 0 ? s.start : s.segments[idx - 1].p;
+      const seg = s.segments[idx];
+      const p1 = seg.c1;
+      const p2 = seg.c2;
+      const p3 = seg.p;
+
+      // De Casteljau midpoint subdivision at t = 0.5
+      const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const p01 = mid(p0, p1);
+      const p12 = mid(p1, p2);
+      const p23 = mid(p2, p3);
+      const p012 = mid(p01, p12);
+      const p123 = mid(p12, p23);
+      const p0123 = mid(p012, p123);
+
+      const firstHalf = { c1: p01, c2: p012, p: p0123 };
+      const secondHalf = { c1: p123, c2: p23, p: p3 };
+      s.segments.splice(idx, 1, firstHalf, secondHalf);
+      activeAnchorIdx = idx;
+      resetSlidersForSelection();
+      render();
+    }
+
+    function smoothSelectedAnchor() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s || s.kind === "type-label" || s.segments.length < 2) return;
+      pushUndoSnapshot();
+      const n = s.segments.length;
+      const idx = Math.max(0, Math.min(activeAnchorIdx, n - 1));
+      const nextIdx = (idx + 1) % n;
+      const anchor = s.segments[idx].p;
+      const prevAnchor = idx === 0 ? s.start : s.segments[idx - 1].p;
+      const nextAnchor = s.segments[nextIdx].p;
+
+      const tx = nextAnchor.x - prevAnchor.x;
+      const ty = nextAnchor.y - prevAnchor.y;
+      const tLen = Math.hypot(tx, ty) || 1;
+      const ux = tx / tLen;
+      const uy = ty / tLen;
+
+      const dIn = Math.hypot(anchor.x - s.segments[idx].c2.x, anchor.y - s.segments[idx].c2.y) || 28;
+      const dOut = Math.hypot(s.segments[nextIdx].c1.x - anchor.x, s.segments[nextIdx].c1.y - anchor.y) || 28;
+
+      s.segments[idx].c2 = { x: anchor.x - ux * dIn, y: anchor.y - uy * dIn };
+      s.segments[nextIdx].c1 = { x: anchor.x + ux * dOut, y: anchor.y + uy * dOut };
+      resetSlidersForSelection();
+      render();
+    }
+
+    function removeSelectedAnchor() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s || s.kind === "type-label" || s.segments.length <= 3) return;
+      pushUndoSnapshot();
+      const n = s.segments.length;
+      const idx = Math.max(0, Math.min(activeAnchorIdx, n - 1));
+      const nextIdx = (idx + 1) % n;
+
+      // Merge segment idx and nextIdx by keeping c1 of idx and c2/p of nextIdx
+      const merged = {
+        c1: { ...s.segments[idx].c1 },
+        c2: { ...s.segments[nextIdx].c2 },
+        p: { ...s.segments[nextIdx].p }
+      };
+
+      if (idx === n - 1) {
+        // Removing closing anchor: update start and remove segment 0
+        s.segments[idx] = merged;
+        s.start = { ...merged.p };
+        s.segments.splice(0, 1);
+      } else {
+        s.segments.splice(idx, 2, merged);
+        if (idx === s.segments.length - 1) {
+          s.start = { ...merged.p };
+        }
+      }
+      activeAnchorIdx = Math.max(0, Math.min(idx, s.segments.length - 1));
+      resetSlidersForSelection();
+      render();
+    }
+
+    function buildPathD(shape) {
+      const r = (n) => Math.round(n * 10) / 10;
+      let d = `M ${r(shape.start.x)} ${r(shape.start.y)}`;
+      for (const seg of shape.segments) {
+        d += ` C ${r(seg.c1.x)} ${r(seg.c1.y)}, ${r(seg.c2.x)} ${r(seg.c2.y)}, ${r(seg.p.x)} ${r(seg.p.y)}`;
+      }
+      d += " Z";
+      return d;
+    }
+
+    function getShapeCenter(shape) {
+      if (shape.kind === "type-label") {
+        return { x: shape.x, y: shape.y };
+      }
+      const pts = [shape.start, ...shape.segments.map(s => s.p)];
+      const sum = pts.reduce((acc, pt) => ({ x: acc.x + pt.x, y: acc.y + pt.y }), { x: 0, y: 0 });
+      return { x: sum.x / pts.length, y: sum.y / pts.length };
+    }
+
+    function cloneShape(shape) {
+      return JSON.parse(JSON.stringify(shape));
+    }
+
+    function translateShape(shape, dx, dy) {
+      if (shape.kind === "type-label") {
+        shape.x += dx;
+        shape.y += dy;
+        return;
+      }
+      shape.start.x += dx;
+      shape.start.y += dy;
+      shape.segments.forEach(seg => {
+        seg.c1.x += dx; seg.c1.y += dy;
+        seg.c2.x += dx; seg.c2.y += dy;
+        seg.p.x += dx; seg.p.y += dy;
+      });
+    }
+
+    function transformShapeAroundOrigin(shape, scaleFactor, angleRad, origin) {
+      if (shape.kind === "type-label") {
+        const cos = Math.cos(angleRad);
+        const sin = Math.sin(angleRad);
+        const vx = shape.x - origin.x;
+        const vy = shape.y - origin.y;
+        shape.x = origin.x + (vx * cos - vy * sin) * scaleFactor;
+        shape.y = origin.y + (vx * sin + vy * cos) * scaleFactor;
+        shape.scaleX = (shape.scaleX || 1) * scaleFactor;
+        shape.scaleY = (shape.scaleY || 1) * scaleFactor;
+        shape.rotation = (shape.rotation || 0) + (angleRad * 180) / Math.PI;
+        return;
+      }
+      const cos = Math.cos(angleRad);
+      const sin = Math.sin(angleRad);
+      const xform = (pt) => {
+        const sx = (pt.x - origin.x) * scaleFactor;
+        const sy = (pt.y - origin.y) * scaleFactor;
+        return {
+          x: origin.x + sx * cos - sy * sin,
+          y: origin.y + sx * sin + sy * cos
+        };
+      };
+      shape.start = xform(shape.start);
+      shape.segments.forEach(seg => {
+        seg.c1 = xform(seg.c1);
+        seg.c2 = xform(seg.c2);
+        seg.p = xform(seg.p);
+      });
+    }
+
+    function updateClipToggleButton() {
+      const btn = document.getElementById("clipToggleBtn");
+      const sel = shapes.find(item => item.id === selectedId);
+      if (!sel) {
+        btn.disabled = true;
+        btn.textContent = "Selected: No Shape";
+        btn.classList.remove("active-toggle");
+        clipGuideCircle.setAttribute("opacity", "0");
+        return;
+      }
+      btn.disabled = false;
+      const isClipped = sel.clipInside !== false;
+      if (isClipped) {
+        btn.textContent = "Selected: Inside Emblem";
+        btn.classList.add("active-toggle");
+        clipGuideCircle.setAttribute("opacity", "0.65");
+      } else {
+        btn.textContent = "Selected: Outside Too";
+        btn.classList.remove("active-toggle");
+        clipGuideCircle.setAttribute("opacity", "0");
+      }
+    }
+
+    function toggleSelectedClipMode() {
+      const sel = shapes.find(item => item.id === selectedId);
+      if (!sel) return;
+      pushUndoSnapshot();
+      sel.clipInside = !(sel.clipInside !== false);
+      render();
+    }
+
+    function resetSlidersForSelection() {
+      const s = shapes.find(item => item.id === selectedId);
+      baselineSnapshot = s ? cloneShape(s) : null;
+      const initSx = s && s.kind === "type-label" ? (s.scaleX || 1) : 1;
+      const initSy = s && s.kind === "type-label" ? (s.scaleY || 1) : 1;
+      const initRot = s && s.kind === "type-label" ? Math.round(s.rotation || 0) : 0;
+
+      document.getElementById("scaleX").value = initSx;
+      document.getElementById("scaleY").value = initSy;
+      document.getElementById("rotateDeg").value = initRot;
+      document.getElementById("scaleXVal").textContent = initSx.toFixed(2);
+      document.getElementById("scaleYVal").textContent = initSy.toFixed(2);
+      document.getElementById("rotateVal").textContent = `${initRot}°`;
+      if (s) {
+        syncColorUI("fill", s.fill);
+        const sw = s.strokeWidth || 0;
+        const sc = s.strokeColor || "#FAF9F6";
+        document.getElementById("strokeWidth").value = sw;
+        document.getElementById("strokeWidthVal").textContent = `${sw}px`;
+        syncColorUI("stroke", sc);
+      } else {
+        document.getElementById("strokeWidth").value = 0;
+        document.getElementById("strokeWidthVal").textContent = "0px";
+      }
+      syncColorUI("ring", outerRingColor);
+      updateClipToggleButton();
+    }
+
+    let sliderStrokeRecorded = false;
+    function applyTransformFromSliders() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s || !baselineSnapshot) return;
+      if (!sliderStrokeRecorded) {
+        pushUndoSnapshot();
+        sliderStrokeRecorded = true;
+      }
+
+      const sx = parseFloat(document.getElementById("scaleX").value);
+      const sy = parseFloat(document.getElementById("scaleY").value);
+      const deg = parseFloat(document.getElementById("rotateDeg").value);
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+
+      document.getElementById("scaleXVal").textContent = sx.toFixed(2);
+      document.getElementById("scaleYVal").textContent = sy.toFixed(2);
+      document.getElementById("rotateVal").textContent = `${deg}°`;
+
+      if (s.kind === "type-label") {
+        s.scaleX = (baselineSnapshot.scaleX || 1) * sx;
+        s.scaleY = (baselineSnapshot.scaleY || 1) * sy;
+        s.rotation = (baselineSnapshot.rotation || 0) + deg;
+        render();
+        return;
+      }
+
+      const c = getShapeCenter(baselineSnapshot);
+      const xform = (pt) => {
+        const dx = (pt.x - c.x) * sx;
+        const dy = (pt.y - c.y) * sy;
+        return {
+          x: c.x + dx * cos - dy * sin,
+          y: c.y + dx * sin + dy * cos
+        };
+      };
+
+      s.start = xform(baselineSnapshot.start);
+      s.segments = baselineSnapshot.segments.map(seg => ({
+        c1: xform(seg.c1),
+        c2: xform(seg.c2),
+        p: xform(seg.p)
+      }));
+      render();
+    }
+
+    ["scaleX", "scaleY", "rotateDeg"].forEach(id => {
+      document.getElementById(id).addEventListener("pointerup", () => {
+        sliderStrokeRecorded = false;
+        resetSlidersForSelection();
+      });
+      document.getElementById(id).addEventListener("change", () => {
+        sliderStrokeRecorded = false;
+        resetSlidersForSelection();
+      });
+    });
+
+    function flipHorizontal() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s) return;
+      pushUndoSnapshot();
+      if (s.kind === "type-label") {
+        s.scaleX = -(s.scaleX || 1);
+        resetSlidersForSelection();
+        render();
+        return;
+      }
+      const c = getShapeCenter(s);
+      const mirror = (pt) => ({ x: 2 * c.x - pt.x, y: pt.y });
+      s.start = mirror(s.start);
+      s.segments.forEach(seg => {
+        seg.c1 = mirror(seg.c1);
+        seg.c2 = mirror(seg.c2);
+        seg.p = mirror(seg.p);
+      });
+      resetSlidersForSelection();
+      render();
+    }
+
+    function flipVertical() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s) return;
+      pushUndoSnapshot();
+      if (s.kind === "type-label") {
+        s.scaleY = -(s.scaleY || 1);
+        resetSlidersForSelection();
+        render();
+        return;
+      }
+      const c = getShapeCenter(s);
+      const mirror = (pt) => ({ x: pt.x, y: 2 * c.y - pt.y });
+      s.start = mirror(s.start);
+      s.segments.forEach(seg => {
+        seg.c1 = mirror(seg.c1);
+        seg.c2 = mirror(seg.c2);
+        seg.p = mirror(seg.p);
+      });
+      resetSlidersForSelection();
+      render();
+    }
+
+    let colorDragUndoSaved = false;
+    const QUICK_PALETTE = [
+      "#153852", "#1C4868", "#2B6CB0", "#0EA5E9",
+      "#FAF9F6", "#FFFFFF", "#D4AF37", "#DC2626",
+      "#16A34A", "#7C3AED", "#111827"
+    ];
+    const hsvState = {
+      fill: { h: 205, s: 0.73, v: 0.41 },
+      stroke: { h: 45, s: 0.02, v: 0.98 },
+      ring: { h: 205, s: 0.74, v: 0.32 }
+    };
+
+    function hexToHsv(hex) {
+      let clean = (hex || "#153852").replace("#", "").trim();
+      if (clean.length === 3) clean = clean.split("").map(c => c + c).join("");
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return { h: 205, s: 0.74, v: 0.32 };
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      const s = max === 0 ? 0 : d / max;
+      const v = max;
+      if (d !== 0) {
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        else if (max === g) h = ((b - r) / d + 2) * 60;
+        else h = ((r - g) / d + 4) * 60;
+      }
+      return { h, s, v };
+    }
+
+    function hsvToHex(h, s, v) {
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; b = 0; }
+      else if (h < 120) { r = x; g = c; b = 0; }
+      else if (h < 180) { r = 0; g = c; b = x; }
+      else if (h < 240) { r = 0; g = x; b = c; }
+      else if (h < 300) { r = x; g = 0; b = c; }
+      else { r = c; g = 0; b = x; }
+      const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, "0");
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+    }
+
+    function syncColorUI(channel, hex, keepHsv = false) {
+      const normHex = (hex || "#153852").toUpperCase();
+      if (!keepHsv) {
+        hsvState[channel] = hexToHsv(normHex);
+      }
+      const st = hsvState[channel];
+      const box = document.getElementById(`${channel}SwatchBox`);
+      const label = document.getElementById(`${channel}ColorHex`);
+      if (box) box.style.background = normHex;
+      if (label) label.textContent = normHex;
+
+      const hexInput = document.getElementById(`${channel}HexInput`);
+      if (hexInput && document.activeElement !== hexInput) {
+        hexInput.value = normHex;
+      }
+      const svSq = document.getElementById(`${channel}SvSquare`);
+      const svCur = document.getElementById(`${channel}SvCursor`);
+      const hueThumb = document.getElementById(`${channel}HueThumb`);
+      if (svSq) svSq.style.backgroundColor = `hsl(${Math.round(st.h)}, 100%, 50%)`;
+      if (svCur) {
+        svCur.style.left = `${st.s * 100}%`;
+        svCur.style.top = `${(1 - st.v) * 100}%`;
+      }
+      if (hueThumb) {
+        hueThumb.style.left = `${(st.h / 360) * 100}%`;
+      }
+    }
+
+    function applyChannelColor(channel, hex, isLive = false, keepHsv = false) {
+      if (channel === "fill") updateSelectedColor(hex, isLive, keepHsv);
+      else if (channel === "stroke") updateSelectedStrokeColor(hex, isLive, keepHsv);
+      else if (channel === "ring") updateOuterRingColor(hex, isLive, keepHsv);
+    }
+
+    function toggleSpectrumDrawer(channel) {
+      ["fill", "stroke", "ring"].forEach(ch => {
+        const drawer = document.getElementById(`${ch}SpectrumDrawer`);
+        const btn = document.getElementById(`${ch}SpectrumBtn`);
+        if (ch === channel) {
+          const isOpen = drawer.classList.toggle("open");
+          btn.classList.toggle("active-toggle", isOpen);
+        } else {
+          drawer.classList.remove("open");
+          btn.classList.remove("active-toggle");
+        }
+      });
+    }
+
+    function initSpectrumPickers() {
+      ["fill", "stroke", "ring"].forEach(channel => {
+        const swatchWrap = document.getElementById(`${channel}QuickSwatches`);
+        swatchWrap.innerHTML = "";
+        QUICK_PALETTE.forEach(hex => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quick-swatch";
+          btn.style.background = hex;
+          btn.title = hex;
+          btn.onclick = () => applyChannelColor(channel, hex, false, false);
+          swatchWrap.appendChild(btn);
+        });
+
+        const drawer = document.getElementById(`${channel}SpectrumDrawer`);
+        drawer.innerHTML = `
+          <div class="sv-square" id="${channel}SvSquare" style="background-color:hsl(205,100%,50%);">
+            <div class="sv-square-white"></div>
+            <div class="sv-square-black"></div>
+            <div class="sv-cursor" id="${channel}SvCursor" style="left:73%;top:59%;"></div>
+          </div>
+          <div class="hue-strip" id="${channel}HueStrip">
+            <div class="hue-thumb" id="${channel}HueThumb" style="left:57%;"></div>
+          </div>
+          <div class="hex-input-row">
+            <span style="font-size:11px;color:var(--muted);">HEX</span>
+            <input type="text" id="${channel}HexInput" maxlength="7" value="#153852" placeholder="#RRGGBB" />
+            <button type="button" class="mini-btn primary" onclick="toggleSpectrumDrawer('${channel}')">Done</button>
+          </div>
+        `;
+
+        const svSquare = document.getElementById(`${channel}SvSquare`);
+        const hueStrip = document.getElementById(`${channel}HueStrip`);
+        const hexInput = document.getElementById(`${channel}HexInput`);
+
+        const handleSvPointer = (evt, isLive) => {
+          const rect = svSquare.getBoundingClientRect();
+          const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+          const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
+          hsvState[channel].s = x;
+          hsvState[channel].v = 1 - y;
+          const hex = hsvToHex(hsvState[channel].h, hsvState[channel].s, hsvState[channel].v);
+          applyChannelColor(channel, hex, isLive, true);
+        };
+
+        let draggingSv = false;
+        svSquare.addEventListener("pointerdown", (evt) => {
+          draggingSv = true;
+          try { svSquare.setPointerCapture(evt.pointerId); } catch (_) {}
+          handleSvPointer(evt, true);
+        });
+        svSquare.addEventListener("pointermove", (evt) => {
+          if (draggingSv) handleSvPointer(evt, true);
+        });
+        const endSv = (evt) => {
+          if (!draggingSv) return;
+          draggingSv = false;
+          try { svSquare.releasePointerCapture(evt.pointerId); } catch (_) {}
+          handleSvPointer(evt, false);
+        };
+        svSquare.addEventListener("pointerup", endSv);
+        svSquare.addEventListener("pointercancel", endSv);
+
+        const handleHuePointer = (evt, isLive) => {
+          const rect = hueStrip.getBoundingClientRect();
+          const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+          hsvState[channel].h = x * 360;
+          const hex = hsvToHex(hsvState[channel].h, hsvState[channel].s, hsvState[channel].v);
+          applyChannelColor(channel, hex, isLive, true);
+        };
+
+        let draggingHue = false;
+        hueStrip.addEventListener("pointerdown", (evt) => {
+          draggingHue = true;
+          try { hueStrip.setPointerCapture(evt.pointerId); } catch (_) {}
+          handleHuePointer(evt, true);
+        });
+        hueStrip.addEventListener("pointermove", (evt) => {
+          if (draggingHue) handleHuePointer(evt, true);
+        });
+        const endHue = (evt) => {
+          if (!draggingHue) return;
+          draggingHue = false;
+          try { hueStrip.releasePointerCapture(evt.pointerId); } catch (_) {}
+          handleHuePointer(evt, false);
+        };
+        hueStrip.addEventListener("pointerup", endHue);
+        hueStrip.addEventListener("pointercancel", endHue);
+
+        hexInput.addEventListener("change", () => {
+          let val = hexInput.value.trim();
+          if (!val.startsWith("#")) val = "#" + val;
+          if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            applyChannelColor(channel, val.toUpperCase(), false, false);
+          }
+        });
+      });
+    }
+
+    function updateSelectedColor(hex, isLive = false, keepHsv = false) {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s) return;
+      if (!isLive || !colorDragUndoSaved) {
+        pushUndoSnapshot();
+        colorDragUndoSaved = isLive;
+      }
+      if (!isLive) colorDragUndoSaved = false;
+      s.fill = hex;
+      syncColorUI("fill", hex, keepHsv);
+      render();
+    }
+
+    function updateSelectedStrokeColor(hex, isLive = false, keepHsv = false) {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s) return;
+      if (!isLive || !colorDragUndoSaved) {
+        pushUndoSnapshot();
+        colorDragUndoSaved = isLive;
+      }
+      if (!isLive) colorDragUndoSaved = false;
+      s.strokeColor = hex;
+      if (!s.strokeWidth || s.strokeWidth <= 0) {
+        s.strokeWidth = 6;
+        document.getElementById("strokeWidth").value = 6;
+        document.getElementById("strokeWidthVal").textContent = "6px";
+      }
+      syncColorUI("stroke", hex, keepHsv);
+      render();
+    }
+
+    function updateSelectedStrokeWidth(val, isLive = false) {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s) return;
+      if (!isLive || !colorDragUndoSaved) {
+        pushUndoSnapshot();
+        colorDragUndoSaved = isLive;
+      }
+      if (!isLive) colorDragUndoSaved = false;
+      const w = parseFloat(val) || 0;
+      s.strokeWidth = w;
+      if (w > 0 && !s.strokeColor) {
+        s.strokeColor = hsvToHex(hsvState.stroke.h, hsvState.stroke.s, hsvState.stroke.v) || "#FAF9F6";
+      }
+      document.getElementById("strokeWidthVal").textContent = `${w}px`;
+      render();
+    }
+
+    function updateOuterRingColor(hex, isLive = false, keepHsv = false) {
+      if (!isLive || !colorDragUndoSaved) {
+        pushUndoSnapshot();
+        colorDragUndoSaved = isLive;
+      }
+      if (!isLive) colorDragUndoSaved = false;
+      outerRingColor = hex;
+      syncColorUI("ring", hex, keepHsv);
+      render();
+    }
+
+    function updateOuterRingRadius(val, isLive = false) {
+      if (!isLive || !colorDragUndoSaved) {
+        pushUndoSnapshot();
+        colorDragUndoSaved = isLive;
+      }
+      if (!isLive) colorDragUndoSaved = false;
+      outerRingRadius = Math.max(110, Math.min(465, parseFloat(val) || 269.5));
+      render();
+    }
+
+    function updateOuterRingWidth(val, isLive = false) {
+      if (!isLive || !colorDragUndoSaved) {
+        pushUndoSnapshot();
+        colorDragUndoSaved = isLive;
+      }
+      if (!isLive) colorDragUndoSaved = false;
+      outerRingWidth = Math.max(2, Math.min(44, parseFloat(val) || 15));
+      render();
+    }
+
+    function addTypeFontLabel() {
+      const inputEl = document.getElementById("letterInput");
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        inputEl.focus();
+        return;
+      }
+      const font = document.getElementById("fontFamilySelect").value;
+      pushUndoSnapshot();
+      const idx = shapeCounter++;
+      const offset = ((idx - 1) % 5) * 14;
+      const newLabel = {
+        id: "type-label-" + Date.now() + "-" + idx,
+        kind: "type-label",
+        name: `Type "${raw}" ${idx}`,
+        text: raw,
+        fontFamily: font,
+        fontSize: 150,
+        fill: "#153852",
+        clipInside: false,
+        x: 470 + offset,
+        y: 500 + offset,
+        scaleX: 1,
+        scaleY: 1,
+        rotation: 0
+      };
+      shapes.push(newLabel);
+      selectedId = newLabel.id;
+      isNodeEditing = false;
+      resetSlidersForSelection();
+      render();
+    }
+
+    function createBezierCircleSegments(cx, cy, r, offset) {
+      const k = 0.55228475 * r;
+      const x = cx + offset;
+      const y = cy + offset;
+      return {
+        start: { x: x, y: y - r },
+        segments: [
+          { c1: { x: x + k, y: y - r }, c2: { x: x + r, y: y - k }, p: { x: x + r, y: y } },
+          { c1: { x: x + r, y: y + k }, c2: { x: x + k, y: y + r }, p: { x: x, y: y + r } },
+          { c1: { x: x - k, y: y + r }, c2: { x: x - r, y: y + k }, p: { x: x - r, y: y } },
+          { c1: { x: x - r, y: y - k }, c2: { x: x - k, y: y - r }, p: { x: x, y: y - r } }
+        ]
+      };
+    }
+
+    // 14 distinct geometric & calligraphic presets — every preset has a unique silhouette
+    function makePresetShape(type, index) {
+      const offset = ((index - 1) % 5) * 12;
+      if (type === "anchor") {
+        return {
+          id: "anchor-" + Date.now() + "-" + index,
+          name: "Anchor Arch " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: 564 + offset, y: 292 + offset },
+          segments: [
+            { c1: { x: 640 + offset, y: 312 + offset }, c2: { x: 698 + offset, y: 378 + offset }, p: { x: 702 + offset, y: 466 + offset } },
+            { c1: { x: 708 + offset, y: 564 + offset }, c2: { x: 648 + offset, y: 666 + offset }, p: { x: 558 + offset, y: 722 + offset } },
+            { c1: { x: 618 + offset, y: 658 + offset }, c2: { x: 648 + offset, y: 576 + offset }, p: { x: 640 + offset, y: 498 + offset } },
+            { c1: { x: 632 + offset, y: 424 + offset }, c2: { x: 584 + offset, y: 376 + offset }, p: { x: 530 + offset, y: 370 + offset } },
+            { c1: { x: 510 + offset, y: 368 + offset }, c2: { x: 502 + offset, y: 382 + offset }, p: { x: 516 + offset, y: 398 + offset } },
+            { c1: { x: 548 + offset, y: 434 + offset }, c2: { x: 596 + offset, y: 462 + offset }, p: { x: 608 + offset, y: 524 + offset } },
+            { c1: { x: 620 + offset, y: 586 + offset }, c2: { x: 592 + offset, y: 660 + offset }, p: { x: 532 + offset, y: 718 + offset } },
+            { c1: { x: 570 + offset, y: 658 + offset }, c2: { x: 580 + offset, y: 596 + offset }, p: { x: 562 + offset, y: 544 + offset } },
+            { c1: { x: 544 + offset, y: 490 + offset }, c2: { x: 490 + offset, y: 466 + offset }, p: { x: 442 + offset, y: 436 + offset } },
+            { c1: { x: 398 + offset, y: 408 + offset }, c2: { x: 388 + offset, y: 368 + offset }, p: { x: 410 + offset, y: 332 + offset } },
+            { c1: { x: 432 + offset, y: 298 + offset }, c2: { x: 498 + offset, y: 276 + offset }, p: { x: 564 + offset, y: 292 + offset } }
+          ]
+        };
+      }
+      if (type === "circle") {
+        const c = createBezierCircleSegments(480, 500, 82, offset);
+        return {
+          id: "circle-" + Date.now() + "-" + index,
+          name: "Circle Disc " + index,
+          fill: "#1C4868",
+          clipInside: false,
+          start: c.start,
+          segments: c.segments
+        };
+      }
+      if (type === "circle-ring") {
+        const cx = 480 + offset;
+        const cy = 500 + offset;
+        const rOut = 96;
+        const rIn = 62;
+        const kOut = 0.55228475 * rOut;
+        const kIn = 0.55228475 * rIn;
+        return {
+          id: "circle-ring-" + Date.now() + "-" + index,
+          name: "Hollow Ring " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: cx, y: cy - rOut },
+          segments: [
+            { c1: { x: cx + kOut, y: cy - rOut }, c2: { x: cx + rOut, y: cy - kOut }, p: { x: cx + rOut, y: cy } },
+            { c1: { x: cx + rOut, y: cy + kOut }, c2: { x: cx + kOut, y: cy + rOut }, p: { x: cx, y: cy + rOut } },
+            { c1: { x: cx - kOut, y: cy + rOut }, c2: { x: cx - rOut, y: cy + kOut }, p: { x: cx - rOut, y: cy } },
+            { c1: { x: cx - rOut, y: cy - kOut }, c2: { x: cx - kOut, y: cy - rOut }, p: { x: cx, y: cy - rOut } },
+            { c1: { x: cx + 1.5, y: cy - rOut }, c2: { x: cx - 1.5, y: cy - rIn }, p: { x: cx, y: cy - rIn } },
+            { c1: { x: cx - kIn, y: cy - rIn }, c2: { x: cx - rIn, y: cy - kIn }, p: { x: cx - rIn, y: cy } },
+            { c1: { x: cx - rIn, y: cy + kIn }, c2: { x: cx - kIn, y: cy + rIn }, p: { x: cx, y: cy + rIn } },
+            { c1: { x: cx + kIn, y: cy + rIn }, c2: { x: cx + rIn, y: cy + kIn }, p: { x: cx + rIn, y: cy } },
+            { c1: { x: cx + rIn, y: cy - kIn }, c2: { x: cx + kIn, y: cy - rIn }, p: { x: cx, y: cy - rIn } },
+            { c1: { x: cx - 1.5, y: cy - rIn }, c2: { x: cx + 1.5, y: cy - rOut }, p: { x: cx, y: cy - rOut } }
+          ]
+        };
+      }
+      if (type === "crescent") {
+        // Classic tapered waxing/waning crescent moon with sharp cusps
+        return {
+          id: "crescent-" + Date.now() + "-" + index,
+          name: "Crescent Moon " + index,
+          fill: "#1C4868",
+          clipInside: false,
+          start: { x: 460 + offset, y: 340 + offset },
+          segments: [
+            { c1: { x: 350 + offset, y: 365 + offset }, c2: { x: 340 + offset, y: 585 + offset }, p: { x: 475 + offset, y: 650 + offset } },
+            { c1: { x: 400 + offset, y: 575 + offset }, c2: { x: 398 + offset, y: 418 + offset }, p: { x: 460 + offset, y: 340 + offset } }
+          ]
+        };
+      }
+      if (type === "semi-arch") {
+        // Horizontal dome / rainbow bridge arch (180-degree thick arch)
+        return {
+          id: "semi-arch-" + Date.now() + "-" + index,
+          name: "Bridge Arch " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: 360 + offset, y: 550 + offset },
+          segments: [
+            { c1: { x: 360 + offset, y: 405 + offset }, c2: { x: 600 + offset, y: 405 + offset }, p: { x: 600 + offset, y: 550 + offset } },
+            { c1: { x: 585 + offset, y: 550 + offset }, c2: { x: 572 + offset, y: 550 + offset }, p: { x: 558 + offset, y: 550 + offset } },
+            { c1: { x: 558 + offset, y: 455 + offset }, c2: { x: 402 + offset, y: 455 + offset }, p: { x: 402 + offset, y: 550 + offset } },
+            { c1: { x: 388 + offset, y: 550 + offset }, c2: { x: 374 + offset, y: 550 + offset }, p: { x: 360 + offset, y: 550 + offset } }
+          ]
+        };
+      }
+      if (type === "wave") {
+        // S-curve vertical ribbon
+        return {
+          id: "wave-" + Date.now() + "-" + index,
+          name: "S-Curve Ribbon " + index,
+          fill: "#1C4868",
+          clipInside: false,
+          start: { x: 475 + offset, y: 335 + offset },
+          segments: [
+            { c1: { x: 405 + offset, y: 390 + offset }, c2: { x: 412 + offset, y: 465 + offset }, p: { x: 480 + offset, y: 515 + offset } },
+            { c1: { x: 548 + offset, y: 565 + offset }, c2: { x: 555 + offset, y: 635 + offset }, p: { x: 485 + offset, y: 685 + offset } },
+            { c1: { x: 520 + offset, y: 635 + offset }, c2: { x: 508 + offset, y: 585 + offset }, p: { x: 452 + offset, y: 540 + offset } },
+            { c1: { x: 392 + offset, y: 492 + offset }, c2: { x: 388 + offset, y: 402 + offset }, p: { x: 475 + offset, y: 335 + offset } }
+          ]
+        };
+      }
+      if (type === "fin") {
+        // Swept dorsal fin / hooked blade
+        return {
+          id: "fin-" + Date.now() + "-" + index,
+          name: "Tapered Fin " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: 410 + offset, y: 415 + offset },
+          segments: [
+            { c1: { x: 495 + offset, y: 405 + offset }, c2: { x: 575 + offset, y: 475 + offset }, p: { x: 590 + offset, y: 585 + offset } },
+            { c1: { x: 525 + offset, y: 535 + offset }, c2: { x: 455 + offset, y: 540 + offset }, p: { x: 395 + offset, y: 600 + offset } },
+            { c1: { x: 432 + offset, y: 520 + offset }, c2: { x: 435 + offset, y: 460 + offset }, p: { x: 410 + offset, y: 415 + offset } }
+          ]
+        };
+      }
+      if (type === "pill") {
+        // Horizontal capsule / stadium pill
+        return {
+          id: "pill-" + Date.now() + "-" + index,
+          name: "Stadium Pill " + index,
+          fill: "#1C4868",
+          clipInside: false,
+          start: { x: 390 + offset, y: 465 + offset },
+          segments: [
+            { c1: { x: 390 + offset, y: 422 + offset }, c2: { x: 570 + offset, y: 422 + offset }, p: { x: 570 + offset, y: 465 + offset } },
+            { c1: { x: 570 + offset, y: 508 + offset }, c2: { x: 390 + offset, y: 508 + offset }, p: { x: 390 + offset, y: 465 + offset } }
+          ]
+        };
+      }
+      if (type === "shield") {
+        // Classic pointed heraldic shield
+        return {
+          id: "shield-" + Date.now() + "-" + index,
+          name: "Heraldic Shield " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: 400 + offset, y: 385 + offset },
+          segments: [
+            { c1: { x: 455 + offset, y: 372 + offset }, c2: { x: 505 + offset, y: 372 + offset }, p: { x: 560 + offset, y: 385 + offset } },
+            { c1: { x: 566 + offset, y: 475 + offset }, c2: { x: 538 + offset, y: 558 + offset }, p: { x: 480 + offset, y: 615 + offset } },
+            { c1: { x: 422 + offset, y: 558 + offset }, c2: { x: 394 + offset, y: 475 + offset }, p: { x: 400 + offset, y: 385 + offset } }
+          ]
+        };
+      }
+      if (type === "star4") {
+        // 4-point concave sparkle star
+        const cx = 480 + offset;
+        const cy = 500 + offset;
+        return {
+          id: "star4-" + Date.now() + "-" + index,
+          name: "Sparkle Star " + index,
+          fill: "#1C4868",
+          clipInside: false,
+          start: { x: cx, y: cy - 115 },
+          segments: [
+            { c1: { x: cx + 12, y: cy - 35 }, c2: { x: cx + 35, y: cy - 12 }, p: { x: cx + 115, y: cy } },
+            { c1: { x: cx + 35, y: cy + 12 }, c2: { x: cx + 12, y: cy + 35 }, p: { x: cx, y: cy + 115 } },
+            { c1: { x: cx - 12, y: cy + 35 }, c2: { x: cx - 35, y: cy + 12 }, p: { x: cx - 115, y: cy } },
+            { c1: { x: cx - 35, y: cy - 12 }, c2: { x: cx - 12, y: cy - 35 }, p: { x: cx, y: cy - 115 } }
+          ]
+        };
+      }
+      if (type === "diamond") {
+        // Concave-sided curved diamond / lozenge
+        const cx = 480 + offset;
+        const cy = 500 + offset;
+        return {
+          id: "diamond-" + Date.now() + "-" + index,
+          name: "Curved Diamond " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: cx, y: cy - 110 },
+          segments: [
+            { c1: { x: cx + 35, y: cy - 55 }, c2: { x: cx + 55, y: cy - 35 }, p: { x: cx + 85, y: cy } },
+            { c1: { x: cx + 55, y: cy + 35 }, c2: { x: cx + 35, y: cy + 55 }, p: { x: cx, y: cy + 110 } },
+            { c1: { x: cx - 35, y: cy + 55 }, c2: { x: cx - 55, y: cy + 35 }, p: { x: cx - 85, y: cy } },
+            { c1: { x: cx - 55, y: cy - 35 }, c2: { x: cx - 35, y: cy - 55 }, p: { x: cx, y: cy - 110 } }
+          ]
+        };
+      }
+      if (type === "teardrop") {
+        // Pointed-top water droplet / botanical leaf
+        const cx = 480 + offset;
+        const cy = 500 + offset;
+        return {
+          id: "teardrop-" + Date.now() + "-" + index,
+          name: "Droplet / Leaf " + index,
+          fill: "#1C4868",
+          clipInside: false,
+          start: { x: cx, y: cy - 115 },
+          segments: [
+            { c1: { x: cx + 65, y: cy - 35 }, c2: { x: cx + 82, y: cy + 35 }, p: { x: cx + 52, y: cy + 82 } },
+            { c1: { x: cx + 22, y: cy + 115 }, c2: { x: cx - 22, y: cy + 115 }, p: { x: cx - 52, y: cy + 82 } },
+            { c1: { x: cx - 82, y: cy + 35 }, c2: { x: cx - 65, y: cy - 35 }, p: { x: cx, y: cy - 115 } }
+          ]
+        };
+      }
+      if (type === "chevron") {
+        // Upward curved chevron / wing V
+        const cx = 480 + offset;
+        const cy = 500 + offset;
+        return {
+          id: "chevron-" + Date.now() + "-" + index,
+          name: "Curved Chevron " + index,
+          fill: "#153852",
+          clipInside: false,
+          start: { x: cx, y: cy - 85 },
+          segments: [
+            { c1: { x: cx + 45, y: cy - 35 }, c2: { x: cx + 85, y: cy + 15 }, p: { x: cx + 115, y: cy + 75 } },
+            { c1: { x: cx + 70, y: cy + 45 }, c2: { x: cx + 35, y: cy + 15 }, p: { x: cx, y: cy - 22 } },
+            { c1: { x: cx - 35, y: cy + 15 }, c2: { x: cx - 70, y: cy + 45 }, p: { x: cx - 115, y: cy + 75 } },
+            { c1: { x: cx - 85, y: cy + 15 }, c2: { x: cx - 45, y: cy - 35 }, p: { x: cx, y: cy - 85 } }
+          ]
+        };
+      }
+      // Rounded hexagon
+      const cx = 480 + offset;
+      const cy = 500 + offset;
+      const r = 95;
+      const hexPts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 - Math.PI / 2;
+        hexPts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+      }
+      return {
+        id: "hexagon-" + Date.now() + "-" + index,
+        name: "Rounded Hexagon " + index,
+        fill: "#1C4868",
+        clipInside: false,
+        start: hexPts[0],
+        segments: hexPts.map((pt, i) => {
+          const next = hexPts[(i + 1) % 6];
+          return {
+            c1: { x: pt.x + (next.x - pt.x) * 0.25, y: pt.y + (next.y - pt.y) * 0.25 },
+            c2: { x: pt.x + (next.x - pt.x) * 0.75, y: pt.y + (next.y - pt.y) * 0.75 },
+            p: next
+          };
+        })
+      };
+    }
+
+    function addSelectedPresetShape() {
+      pushUndoSnapshot();
+      const presetType = document.getElementById("shapePresetSelect").value;
+      const newShape = makePresetShape(presetType, shapeCounter++);
+      shapes.push(newShape);
+      selectedId = newShape.id;
+      isNodeEditing = false;
+      activeAnchorIdx = 0;
+      resetSlidersForSelection();
+      render();
+    }
+
+    function duplicateSelected() {
+      const s = shapes.find(item => item.id === selectedId);
+      if (!s) return;
+      pushUndoSnapshot();
+      const copy = cloneShape(s);
+      copy.id = "copy-" + Date.now() + "-" + (shapeCounter++);
+      copy.name = s.name + " Copy";
+      translateShape(copy, -32, 22);
+      const idx = shapes.findIndex(item => item.id === selectedId);
+      shapes.splice(idx + 1, 0, copy);
+      selectedId = copy.id;
+      isNodeEditing = false;
+      resetSlidersForSelection();
+      render();
+    }
+
+    function moveLayerUp(targetId = selectedId) {
+      const idx = shapes.findIndex(item => item.id === targetId);
+      if (idx < 0 || idx >= shapes.length - 1) return;
+      pushUndoSnapshot();
+      const temp = shapes[idx + 1];
+      shapes[idx + 1] = shapes[idx];
+      shapes[idx] = temp;
+      render();
+    }
+
+    function moveLayerDown(targetId = selectedId) {
+      const idx = shapes.findIndex(item => item.id === targetId);
+      if (idx <= 0) return;
+      pushUndoSnapshot();
+      const temp = shapes[idx - 1];
+      shapes[idx - 1] = shapes[idx];
+      shapes[idx] = temp;
+      render();
+    }
+
+    function clearAllShapes() {
+      if (!shapes.length) return;
+      pushUndoSnapshot();
+      shapes = [];
+      selectedId = null;
+      isNodeEditing = false;
+      resetSlidersForSelection();
+      render();
+    }
+
+    function deleteSelected() {
+      if (!selectedId) return;
+      pushUndoSnapshot();
+      shapes = shapes.filter(item => item.id !== selectedId);
+      selectedId = shapes.length ? shapes[shapes.length - 1].id : null;
+      isNodeEditing = false;
+      resetSlidersForSelection();
+      render();
+    }
+
+    function clientToSvg(clientX, clientY) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const ctm = svg.getScreenCTM();
+      return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 500, y: 500 };
+    }
+
+    const activePointers = new Map();
+    let singleDrag = null;
+    let pinchState = null;
+    let gestureUndoSaved = false;
+    let lastTapTime = 0;
+    let lastTapTargetId = null;
+
+    function getTwoFingerMetrics() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return null;
+      const p0 = clientToSvg(pts[0].clientX, pts[0].clientY);
+      const p1 = clientToSvg(pts[1].clientX, pts[1].clientY);
+      const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
+      const dx = p1.x - p0.x;
+      const dy = p1.y - p0.y;
+      const dist = Math.max(10, Math.hypot(dx, dy));
+      const angle = Math.atan2(dy, dx);
+      return { mid, dist, angle };
+    }
+
+
+    // ---- Precise picking: topmost painted shape wins; small tolerance ring for thin strokes;
+    // invisible text hit-boxes are only a last-resort fallback (nearest centre wins).
+    let bgTap = null;
+    let snapGuide = null;
+    function realShapeAt(cx, cy) {
+      for (const el of document.elementsFromPoint(cx, cy)) {
+        if (!el.getAttribute) continue;
+        const sid = el.getAttribute("data-shape-id");
+        if (!sid || el.getAttribute("data-hit") === "1" || el.tagName.toLowerCase() === "g") continue;
+        return sid;
+      }
+      return null;
+    }
+    function pickShapeAt(cx, cy, pointerType) {
+      const exact = realShapeAt(cx, cy);
+      if (exact) return exact;
+      const radii = pointerType === "mouse" ? [4, 8] : [10, 18, 26];
+      for (const r of radii) {
+        let best = null, bestIdx = -1;
+        for (let k = 0; k < 12; k++) {
+          const a = k * Math.PI / 6;
+          const id = realShapeAt(cx + r * Math.cos(a), cy + r * Math.sin(a));
+          if (id) {
+            const i = shapes.findIndex(sh => sh.id === id);
+            if (i > bestIdx) { bestIdx = i; best = id; }
+          }
+        }
+        if (best) return best;
+      }
+      const p = clientToSvg(cx, cy);
+      let bestId = null, bestD = Infinity;
+      for (const el of document.elementsFromPoint(cx, cy)) {
+        if (!el.getAttribute || el.getAttribute("data-hit") !== "1") continue;
+        const item = shapes.find(sh => sh.id === el.getAttribute("data-shape-id"));
+        if (!item) continue;
+        const d = Math.hypot(item.x - p.x, item.y - p.y);
+        if (d < bestD) { bestD = d; bestId = item.id; }
+      }
+      return bestId;
+    }
+    function shapeCenter(s) {
+      if (s.kind === "type-label") return { x: s.x, y: s.y };
+      const xs = s.segments.map(g => g.p.x).concat(s.start.x), ys = s.segments.map(g => g.p.y).concat(s.start.y);
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    }
+    function deselectAll() {
+      selectedId = null; ringSelected = false; isNodeEditing = false;
+      resetSlidersForSelection(); render();
+    }
+
+    svg.addEventListener("pointerdown", (evt) => {
+      activePointers.set(evt.pointerId, { clientX: evt.clientX, clientY: evt.clientY });
+      try { svg.setPointerCapture(evt.pointerId); } catch (_) {}
+
+      if (activePointers.size >= 2) {
+        singleDrag = null;
+        if (ringSelected || !shapes.length) {
+          if (!gestureUndoSaved) {
+            pushUndoSnapshot();
+            gestureUndoSaved = true;
+          }
+          const m = getTwoFingerMetrics();
+          pinchState = {
+            mode: "ring",
+            lastDist: m.dist
+          };
+          render();
+          return;
+        }
+        const targetShape = shapes.find(item => item.id === selectedId) || shapes[shapes.length - 1];
+        if (targetShape) {
+          if (!gestureUndoSaved) {
+            pushUndoSnapshot();
+            gestureUndoSaved = true;
+          }
+          selectedId = targetShape.id;
+          const m = getTwoFingerMetrics();
+          pinchState = {
+            mode: "shape",
+            shape: targetShape,
+            lastMid: m.mid,
+            lastDist: m.dist,
+            lastAngle: m.angle
+          };
+          render();
+        }
+        return;
+      }
+
+      const target = evt.target;
+      const targetId = target.id || (target.parentElement && target.parentElement.id);
+      const handleType = target.getAttribute("data-handle");
+      let shapeId = handleType ? null : pickShapeAt(evt.clientX, evt.clientY, evt.pointerType);
+      const svgPt = clientToSvg(evt.clientX, evt.clientY);
+      const now = Date.now();
+
+      // Dragging the blue radial handle on the outer circle ring expands/contracts the circle
+      if (targetId === "ringResizeHandle" || targetId === "ringResizeHandleGroup") {
+        ringSelected = true;
+        pushUndoSnapshot();
+        gestureUndoSaved = true;
+        singleDrag = { mode: "resize-ring", last: svgPt };
+        render();
+        return;
+      }
+
+      // Tapping directly on the outer circle ring selects the ring for pinch/drag expansion & contraction
+      if (targetId === "outerRingHit" && !shapeId) {
+        ringSelected = true;
+        isNodeEditing = false;
+        pushUndoSnapshot();
+        gestureUndoSaved = true;
+        singleDrag = { mode: "resize-ring", last: svgPt };
+        render();
+        return;
+      }
+
+      // 1. Handle dragging (only active when in Node Edit mode)
+      if (isNodeEditing && handleType && selectedId) {
+        const s = shapes.find(item => item.id === selectedId);
+        const segIdx = parseInt(target.getAttribute("data-seg"), 10);
+        if (handleType === "anchor") {
+          activeAnchorIdx = segIdx;
+        } else if (handleType === "c1") {
+          // c1 belongs to the anchor at segIdx - 1 (or closing anchor n - 1)
+          activeAnchorIdx = (segIdx - 1 + s.segments.length) % s.segments.length;
+        } else if (handleType === "c2") {
+          activeAnchorIdx = segIdx;
+        }
+        pushUndoSnapshot();
+        gestureUndoSaved = true;
+        singleDrag = { mode: handleType, shape: s, segIdx, last: svgPt };
+        render();
+        return;
+      }
+
+      // 2. Double-tap detection on a shape or empty canvas
+      const isDoubleTap = (now - lastTapTime < 340) && (lastTapTargetId === (shapeId || "__bg__"));
+      lastTapTime = now;
+      lastTapTargetId = shapeId || "__bg__";
+
+      if (isDoubleTap) {
+        if (shapeId) {
+          const tappedShape = shapes.find(item => item.id === shapeId);
+          if (tappedShape && tappedShape.kind !== "type-label") {
+            // Find nearest anchor point to where the user double-tapped
+            let nearestIdx = 0;
+            let bestDist = Infinity;
+            tappedShape.segments.forEach((seg, idx) => {
+              const d = Math.hypot(seg.p.x - svgPt.x, seg.p.y - svgPt.y);
+              if (d < bestDist) {
+                bestDist = d;
+                nearestIdx = idx;
+              }
+            });
+            activeAnchorIdx = nearestIdx;
+            enterNodeEditMode(shapeId);
+            return;
+          }
+        } else if (isNodeEditing) {
+          exitNodeEditMode();
+          return;
+        }
+      }
+
+      // 3. Single-tap / drag on shape (or drag selected type-label from anywhere on canvas when not in node-edit mode)
+      if (shapeId) {
+        ringSelected = false;
+        if (selectedId !== shapeId) {
+          selectedId = shapeId;
+          // Switching to a different shape exits node-edit mode on the old shape
+          isNodeEditing = false;
+          resetSlidersForSelection();
+          render();
+        }
+        const s = shapes.find(item => item.id === shapeId);
+        pushUndoSnapshot();
+        gestureUndoSaved = true;
+        singleDrag = { mode: "move-shape", shape: s, last: svgPt, startC: shapeCenter(s), acc: { x: 0, y: 0 } };
+      } else if (!isNodeEditing) {
+        bgTap = { x: evt.clientX, y: evt.clientY };
+      }
+    });
+
+    svg.addEventListener("pointermove", (evt) => {
+      if (!activePointers.has(evt.pointerId)) return;
+      activePointers.set(evt.pointerId, { clientX: evt.clientX, clientY: evt.clientY });
+      if (bgTap && Math.hypot(evt.clientX - bgTap.x, evt.clientY - bgTap.y) > 8) bgTap = null;
+
+      if (activePointers.size >= 2) {
+        const m = getTwoFingerMetrics();
+        if (!pinchState) {
+          if (ringSelected || !shapes.length) {
+            if (m) {
+              if (!gestureUndoSaved) {
+                pushUndoSnapshot();
+                gestureUndoSaved = true;
+              }
+              pinchState = { mode: "ring", lastDist: m.dist };
+            }
+            return;
+          }
+          const targetShape = shapes.find(item => item.id === selectedId) || shapes[shapes.length - 1];
+          if (targetShape && m) {
+            if (!gestureUndoSaved) {
+              pushUndoSnapshot();
+              gestureUndoSaved = true;
+            }
+            pinchState = {
+              mode: "shape",
+              shape: targetShape,
+              lastMid: m.mid,
+              lastDist: m.dist,
+              lastAngle: m.angle
+            };
+          }
+          return;
+        }
+        if (m && pinchState.mode === "ring") {
+          const scaleFactor = Math.max(0.5, Math.min(2.0, m.dist / pinchState.lastDist));
+          outerRingRadius = Math.max(110, Math.min(465, outerRingRadius * scaleFactor));
+          pinchState.lastDist = m.dist;
+          render();
+          return;
+        }
+        if (m && pinchState.shape) {
+          const dx = m.mid.x - pinchState.lastMid.x;
+          const dy = m.mid.y - pinchState.lastMid.y;
+          const scaleFactor = Math.max(0.5, Math.min(2.0, m.dist / pinchState.lastDist));
+          let dAngle = m.angle - pinchState.lastAngle;
+          if (dAngle > Math.PI) dAngle -= 2 * Math.PI;
+          if (dAngle < -Math.PI) dAngle += 2 * Math.PI;
+
+          translateShape(pinchState.shape, dx, dy);
+          if (Math.abs(scaleFactor - 1) > 0.002 || Math.abs(dAngle) > 0.002) {
+            transformShapeAroundOrigin(pinchState.shape, scaleFactor, dAngle, m.mid);
+          }
+
+          pinchState.lastMid = m.mid;
+          pinchState.lastDist = m.dist;
+          pinchState.lastAngle = m.angle;
+          render();
+        }
+        return;
+      }
+
+      if (!singleDrag) return;
+      const curr = clientToSvg(evt.clientX, evt.clientY);
+      if (singleDrag.mode === "resize-ring") {
+        const radialDist = Math.hypot(curr.x - 500, curr.y - 500);
+        outerRingRadius = Math.max(110, Math.min(465, radialDist));
+        render();
+        return;
+      }
+      if (!singleDrag.shape) return;
+      const dx = curr.x - singleDrag.last.x;
+      const dy = curr.y - singleDrag.last.y;
+      singleDrag.last = curr;
+
+      const s = singleDrag.shape;
+      if (singleDrag.mode === "move-shape") {
+        singleDrag.acc.x += dx; singleDrag.acc.y += dy;
+        let tx = singleDrag.startC.x + singleDrag.acc.x, ty = singleDrag.startC.y + singleDrag.acc.y;
+        const gx = Math.abs(tx - 500) < 6, gy = Math.abs(ty - 500) < 6;
+        if (gx) tx = 500;
+        if (gy) ty = 500;
+        const c0 = shapeCenter(s);
+        translateShape(s, tx - c0.x, ty - c0.y);
+        snapGuide = (gx || gy) ? { x: gx, y: gy } : null;
+      } else if (singleDrag.mode === "anchor") {
+        const idx = singleDrag.segIdx;
+        s.segments[idx].p.x += dx;
+        s.segments[idx].p.y += dy;
+        if (idx === s.segments.length - 1) {
+          s.start.x = s.segments[idx].p.x;
+          s.start.y = s.segments[idx].p.y;
+        }
+      } else if (singleDrag.mode === "c1") {
+        s.segments[singleDrag.segIdx].c1.x += dx;
+        s.segments[singleDrag.segIdx].c1.y += dy;
+      } else if (singleDrag.mode === "c2") {
+        s.segments[singleDrag.segIdx].c2.x += dx;
+        s.segments[singleDrag.segIdx].c2.y += dy;
+      }
+      render();
+    });
+
+    function handlePointerEnd(evt) {
+      activePointers.delete(evt.pointerId);
+      try { svg.releasePointerCapture(evt.pointerId); } catch (_) {}
+
+      if (activePointers.size < 2 && pinchState) {
+        pinchState = null;
+        resetSlidersForSelection();
+      }
+      if (activePointers.size === 0 && singleDrag) {
+        singleDrag = null;
+        resetSlidersForSelection();
+        if (snapGuide) { snapGuide = null; render(); }
+      }
+      if (activePointers.size === 0 && bgTap && evt.type === "pointerup") {
+        bgTap = null;
+        if (selectedId || ringSelected) deselectAll();
+      }
+      if (activePointers.size > 0 || evt.type === "pointercancel") bgTap = null;
+      if (activePointers.size === 0) {
+        gestureUndoSaved = false;
+      }
+    }
+
+    svg.addEventListener("pointerup", handlePointerEnd);
+    svg.addEventListener("pointercancel", handlePointerEnd);
+
+    function createShapeElement(s) {
+      const isClipped = s.clipInside !== false;
+      const hasBorder = (s.strokeWidth || 0) > 0;
+      const borderColor = s.strokeColor || "#FAF9F6";
+      const borderWidth = s.strokeWidth || 0;
+
+      if (s.kind === "type-label") {
+        const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const sx = s.scaleX || 1;
+        const sy = s.scaleY || 1;
+        const rot = s.rotation || 0;
+        const rx = Math.round(s.x * 10) / 10;
+        const ry = Math.round(s.y * 10) / 10;
+        const rsx = Math.round(sx * 100) / 100;
+        const rsy = Math.round(sy * 100) / 100;
+        const rrot = Math.round(rot * 10) / 10;
+        const xformStr = `translate(${rx} ${ry}) rotate(${rrot}) scale(${rsx} ${rsy}) translate(${-rx} ${-ry})`;
+
+        grp.setAttribute("transform", xformStr);
+        if (isClipped) grp.setAttribute("clip-path", "url(#inner-disc)");
+        grp.setAttribute("data-shape-id", s.id);
+
+        // Generous invisible touch hit-rect centered on the glyph so thin strokes (like ا, ن, ع, س) are caught on the very first touch
+        const fontSize = s.fontSize || 150;
+        const charCount = Math.max(1, Array.from(s.text || "W").length);
+        const hitW = Math.max(96, charCount * fontSize * 0.66 + 32);
+        const hitH = Math.max(104, fontSize * 1.08 + 32);
+        const hitRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        hitRect.setAttribute("x", s.x - hitW / 2);
+        hitRect.setAttribute("y", s.y - hitH / 2);
+        hitRect.setAttribute("width", hitW);
+        hitRect.setAttribute("height", hitH);
+        hitRect.setAttribute("rx", "24");
+        hitRect.setAttribute("fill", "rgba(0,0,0,0.001)");
+        hitRect.setAttribute("pointer-events", "all");
+        hitRect.setAttribute("data-shape-id", s.id);
+        hitRect.setAttribute("data-hit", "1");
+        hitRect.style.cursor = "grab";
+        grp.appendChild(hitRect);
+
+        const el = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        el.setAttribute("x", s.x);
+        el.setAttribute("y", s.y);
+        el.setAttribute("text-anchor", "middle");
+        el.setAttribute("dominant-baseline", "central");
+        el.setAttribute("fill", s.fill);
+        el.setAttribute("font-family", s.fontFamily);
+        el.setAttribute("font-size", fontSize);
+        el.setAttribute("font-weight", "800");
+        el.setAttribute("data-shape-id", s.id);
+        if (hasBorder) {
+          el.setAttribute("stroke", borderColor);
+          el.setAttribute("stroke-width", borderWidth);
+          el.setAttribute("stroke-linejoin", "round");
+          el.setAttribute("stroke-linecap", "round");
+          el.setAttribute("paint-order", "stroke");
+        }
+        el.style.cursor = "grab";
+        el.textContent = s.text;
+        grp.appendChild(el);
+        return grp;
+      }
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", buildPathD(s));
+      path.setAttribute("fill", s.fill);
+      if (hasBorder) {
+        path.setAttribute("stroke", borderColor);
+        path.setAttribute("stroke-width", borderWidth);
+        path.setAttribute("stroke-linejoin", "round");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("paint-order", "stroke");
+      }
+      if (isClipped) path.setAttribute("clip-path", "url(#inner-disc)");
+      path.setAttribute("data-shape-id", s.id);
+      path.style.cursor = "grab";
+      return path;
+    }
+
+    function render() {
+      const innerR = Math.max(80, outerRingRadius - outerRingWidth / 2);
+      const outerRingEl = document.getElementById("outerRing");
+      const outerRingHitEl = document.getElementById("outerRingHit");
+      const innerDiscEl = document.getElementById("innerDiscCircle");
+
+
+      outerRingEl.setAttribute("r", outerRingRadius);
+      outerRingEl.setAttribute("stroke", outerRingColor);
+      outerRingEl.setAttribute("stroke-width", outerRingWidth);
+
+      outerRingHitEl.setAttribute("r", outerRingRadius);
+      innerDiscEl.setAttribute("r", innerR);
+      clipGuideCircle.setAttribute("r", innerR);
+
+
+      const rSlider = document.getElementById("ringRadiusSlider");
+      const rVal = document.getElementById("ringRadiusVal");
+      const wSlider = document.getElementById("ringWidthSlider");
+      const wVal = document.getElementById("ringWidthVal");
+      if (rSlider) rSlider.value = outerRingRadius;
+      if (rVal) rVal.textContent = `${Math.round(outerRingRadius)}px`;
+      if (wSlider) wSlider.value = outerRingWidth;
+      if (wVal) wVal.textContent = `${Math.round(outerRingWidth)}px`;
+
+      syncColorUI("ring", outerRingColor, true);
+      updateClipToggleButton();
+      shapesLayer.innerHTML = "";
+      for (const s of shapes) {
+        // If this is the currently selected item and it is clipped inside the emblem,
+        // render a faint unclipped ghost + touch hit-target behind it so parts dragged outside the ring stay visible & grabbable!
+        if (s.id === selectedId && s.clipInside !== false) {
+          const ghostClone = { ...s, clipInside: false };
+          const ghostEl = createShapeElement(ghostClone);
+          ghostEl.setAttribute("opacity", "0.22");
+          ghostEl.setAttribute("data-shape-id", s.id);
+          ghostEl.setAttribute("data-ghost", "1");
+          shapesLayer.insertBefore(ghostEl, shapesLayer.firstChild);
+        }
+        shapesLayer.appendChild(createShapeElement(s));
+      }
+
+      const sel = shapes.find(item => item.id === selectedId);
+      const canNodeEdit = sel && sel.kind !== "type-label";
+      if (!canNodeEdit) {
+        isNodeEditing = false;
+      }
+
+      // Sync contextual Node-Edit Drawer & Sidebar button
+      editNodesBtn.disabled = !canNodeEdit;
+      editNodesBtn.textContent = isNodeEditing ? "Exit Handles" : "Edit Handles";
+      if (isNodeEditing) {
+        editNodesBtn.classList.add("amber-btn");
+        svg.classList.add("node-editing");
+        nodeEditPanel.classList.add("visible");
+        nodeEditTitle.textContent = `Editing Handles: ${sel.name} (Point ${activeAnchorIdx + 1}/${sel.segments.length})`;
+        handleViewModeBtn.textContent = showAllBezierHandles ? "Handles: All Points" : "Handles: Active Point Only";
+      } else {
+        editNodesBtn.classList.remove("amber-btn");
+        svg.classList.remove("node-editing");
+        nodeEditPanel.classList.remove("visible");
+      }
+
+      handlesLayer.innerHTML = "";
+      const NSV = "http://www.w3.org/2000/svg";
+      if (snapGuide) {
+        [[snapGuide.x, 500, 0, 500, 1000], [snapGuide.y, 0, 500, 1000, 500]].forEach((g, i) => {
+          if (!g[0]) return;
+          const ln = document.createElementNS(NSV, "line");
+          ln.setAttribute("x1", i ? 0 : 500); ln.setAttribute("x2", i ? 1000 : 500);
+          ln.setAttribute("y1", i ? 500 : 0); ln.setAttribute("y2", i ? 500 : 1000);
+          ln.setAttribute("stroke", "#f43f5e"); ln.setAttribute("stroke-width", "2");
+          ln.setAttribute("stroke-dasharray", "10 7"); ln.setAttribute("pointer-events", "none");
+          handlesLayer.appendChild(ln);
+        });
+      }
+      if (sel && !isNodeEditing && !ringSelected) {
+        const selEl = Array.from(shapesLayer.children).reverse().find(n => n.getAttribute("data-shape-id") === sel.id && !n.hasAttribute("data-ghost"));
+        const bbEl = selEl && (sel.kind === "type-label" ? selEl.querySelector("text") : selEl);
+        if (bbEl) {
+          try {
+            const bb = bbEl.getBBox(), pad = 12;
+            const r = document.createElementNS(NSV, "rect");
+            r.setAttribute("x", bb.x - pad); r.setAttribute("y", bb.y - pad);
+            r.setAttribute("width", bb.width + pad * 2); r.setAttribute("height", bb.height + pad * 2);
+            r.setAttribute("rx", "6"); r.setAttribute("fill", "none"); r.setAttribute("stroke", "#3b82f6");
+            r.setAttribute("stroke-width", "2"); r.setAttribute("stroke-dasharray", "7 5"); r.setAttribute("pointer-events", "none");
+            let node = r;
+            if (sel.kind === "type-label") {
+              const g = document.createElementNS(NSV, "g");
+              g.setAttribute("transform", selEl.getAttribute("transform") || ""); g.setAttribute("pointer-events", "none");
+              g.appendChild(r); node = g;
+            }
+            handlesLayer.appendChild(node);
+          } catch (_) {}
+        }
+      }
+      if (isNodeEditing && canNodeEdit) {
+        const n = sel.segments.length;
+        const focusIdx = Math.max(0, Math.min(activeAnchorIdx, n - 1));
+        const nextSegIdx = (focusIdx + 1) % n;
+
+        // Subtle outline guide of the shape path while editing handles
+        const outlineGuide = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        outlineGuide.setAttribute("d", buildPathD(sel));
+        outlineGuide.setAttribute("fill", "none");
+        outlineGuide.setAttribute("stroke", "#3b82f6");
+        outlineGuide.setAttribute("stroke-width", "2");
+        outlineGuide.setAttribute("stroke-dasharray", "6 4");
+        outlineGuide.setAttribute("pointer-events", "none");
+        handlesLayer.appendChild(outlineGuide);
+
+        let prev = sel.start;
+        sel.segments.forEach((seg, idx) => {
+          // Determine whether to show c1 (outgoing from prev anchor) and c2 (incoming to seg.p)
+          const showC1 = showAllBezierHandles || idx === nextSegIdx;
+          const showC2 = showAllBezierHandles || idx === focusIdx;
+
+          if (showC1) {
+            const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            l1.setAttribute("x1", prev.x); l1.setAttribute("y1", prev.y);
+            l1.setAttribute("x2", seg.c1.x); l1.setAttribute("y2", seg.c1.y);
+            l1.setAttribute("stroke", "#f59e0b"); l1.setAttribute("stroke-width", "2.2");
+            l1.setAttribute("stroke-dasharray", "4 3");
+            l1.setAttribute("pointer-events", "none");
+            handlesLayer.appendChild(l1);
+
+            const c1 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            c1.setAttribute("cx", seg.c1.x); c1.setAttribute("cy", seg.c1.y); c1.setAttribute("r", "9.5");
+            c1.setAttribute("fill", "#f59e0b"); c1.setAttribute("stroke", "#111"); c1.setAttribute("stroke-width", "2");
+            c1.setAttribute("data-handle", "c1"); c1.setAttribute("data-seg", idx);
+            c1.style.cursor = "pointer";
+            handlesLayer.appendChild(c1);
+          }
+
+          if (showC2) {
+            const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            l2.setAttribute("x1", seg.p.x); l2.setAttribute("y1", seg.p.y);
+            l2.setAttribute("x2", seg.c2.x); l2.setAttribute("y2", seg.c2.y);
+            l2.setAttribute("stroke", "#f59e0b"); l2.setAttribute("stroke-width", "2.2");
+            l2.setAttribute("stroke-dasharray", "4 3");
+            l2.setAttribute("pointer-events", "none");
+            handlesLayer.appendChild(l2);
+
+            const c2 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            c2.setAttribute("cx", seg.c2.x); c2.setAttribute("cy", seg.c2.y); c2.setAttribute("r", "9.5");
+            c2.setAttribute("fill", "#f59e0b"); c2.setAttribute("stroke", "#111"); c2.setAttribute("stroke-width", "2");
+            c2.setAttribute("data-handle", "c2"); c2.setAttribute("data-seg", idx);
+            c2.style.cursor = "pointer";
+            handlesLayer.appendChild(c2);
+          }
+
+          prev = seg.p;
+        });
+
+        // Draw anchor squares on top so they are easy to tap on touchscreens
+        sel.segments.forEach((seg, idx) => {
+          const isFocused = idx === focusIdx;
+          const size = isFocused ? 20 : 15;
+          const sq = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          sq.setAttribute("x", seg.p.x - size / 2);
+          sq.setAttribute("y", seg.p.y - size / 2);
+          sq.setAttribute("width", size);
+          sq.setAttribute("height", size);
+          sq.setAttribute("rx", "3");
+          sq.setAttribute("fill", isFocused ? "#2563eb" : "#3b82f6");
+          sq.setAttribute("stroke", isFocused ? "#fbbf24" : "#ffffff");
+          sq.setAttribute("stroke-width", isFocused ? "3" : "2");
+          sq.setAttribute("data-handle", "anchor");
+          sq.setAttribute("data-seg", idx);
+          sq.style.cursor = "move";
+          handlesLayer.appendChild(sq);
+        });
+      }
+
+      shapeListEl.innerHTML = "";
+      [...shapes].reverse().forEach((s, revIdx) => {
+        const actualIdx = shapes.length - 1 - revIdx;
+        const div = document.createElement("div");
+        div.className = "shape-item" + (s.id === selectedId ? " active" : "");
+
+        const isClipped = s.clipInside !== false;
+        const clipTag = isClipped ? "In" : "Out";
+
+        const left = document.createElement("div");
+        left.className = "shape-item-left";
+        left.innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${s.fill};border:1px solid #fff3;flex-shrink:0;"></span><span class="shape-name">${s.name}</span><span class="clip-badge" title="${isClipped ? 'Clipped inside emblem' : 'Allowed outside emblem'}">${clipTag}</span>`;
+        left.onclick = () => {
+          selectedId = s.id;
+          isNodeEditing = false;
+          resetSlidersForSelection();
+          render();
+        };
+
+        const actions = document.createElement("div");
+        actions.className = "shape-actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.className = "mini-btn";
+        upBtn.textContent = "↑";
+        upBtn.title = "Move layer forward";
+        upBtn.disabled = actualIdx === shapes.length - 1;
+        upBtn.onclick = (e) => {
+          e.stopPropagation();
+          selectedId = s.id;
+          moveLayerUp(s.id);
+        };
+
+        const downBtn = document.createElement("button");
+        downBtn.className = "mini-btn";
+        downBtn.textContent = "↓";
+        downBtn.title = "Move layer backward";
+        downBtn.disabled = actualIdx === 0;
+        downBtn.onclick = (e) => {
+          e.stopPropagation();
+          selectedId = s.id;
+          moveLayerDown(s.id);
+        };
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "mini-btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.title = "Copy this shape";
+        copyBtn.onclick = (e) => {
+          e.stopPropagation();
+          selectedId = s.id;
+          duplicateSelected();
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "mini-btn danger";
+        delBtn.textContent = "×";
+        delBtn.title = "Delete this layer";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          selectedId = s.id;
+          deleteSelected();
+        };
+
+        actions.appendChild(upBtn);
+        actions.appendChild(downBtn);
+        actions.appendChild(copyBtn);
+        actions.appendChild(delBtn);
+
+        div.appendChild(left);
+        div.appendChild(actions);
+        shapeListEl.appendChild(div);
+      });
+
+      svgCodeOutput.value = getCleanSVGString();
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getCleanSVGString() {
+      const anyClipped = shapes.some(s => s.clipInside !== false);
+      const itemsMarkup = shapes.map(s => {
+        const clipAttr = s.clipInside !== false ? ' clip-path="url(#inner-disc)"' : "";
+        const hasBorder = (s.strokeWidth || 0) > 0;
+        const borderAttr = hasBorder
+          ? ` stroke="${s.strokeColor || "#FAF9F6"}" stroke-width="${s.strokeWidth}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"`
+          : "";
+        if (s.kind === "type-label") {
+          const sx = Math.round((s.scaleX || 1) * 100) / 100;
+          const sy = Math.round((s.scaleY || 1) * 100) / 100;
+          const rot = Math.round((s.rotation || 0) * 10) / 10;
+          const cx = Math.round(s.x * 10) / 10;
+          const cy = Math.round(s.y * 10) / 10;
+          return `    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${s.fill}"${borderAttr} font-family="${escapeXml(s.fontFamily)}" font-size="${s.fontSize || 150}" font-weight="800" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${sx} ${sy}) translate(${-cx} ${-cy})"${clipAttr}>${escapeXml(s.text)}</text>`;
+        }
+        return `    <path d="${buildPathD(s)}" fill="${s.fill}"${borderAttr}${clipAttr} />`;
+      }).join("\n");
+
+      const innerR = Math.round(Math.max(80, outerRingRadius - outerRingWidth / 2) * 10) / 10;
+      const ringR = Math.round(outerRingRadius * 10) / 10;
+      const clipDef = anyClipped
+        ? `  <defs>\n    <clipPath id="inner-disc">\n      <circle cx="500" cy="500" r="${innerR}" />\n    </clipPath>\n  </defs>\n`
+        : "";
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+${clipDef}  <rect width="1000" height="1000" fill="#FAF9F6" />
+  <g>
+${itemsMarkup}
+  </g>
+  <circle cx="500" cy="500" r="${ringR}" fill="none" stroke="${outerRingColor}" stroke-width="${outerRingWidth}" />
+</svg>`;
+    }
+
+    function copySVGCode() {
+      svgCodeOutput.select();
+      navigator.clipboard.writeText(svgCodeOutput.value);
+    }
+
+    function downloadSVG() {
+      const blob = new Blob([getCleanSVGString()], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "emblem.svg";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadPNG() {
+      const img = new Image();
+      const svgBlob = new Blob([getCleanSVGString()], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 2000;
+        canvas.height = 2000;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, 2000, 2000);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((pngBlob) => {
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = "emblem.png";
+          a.click();
+          URL.revokeObjectURL(pngUrl);
+        }, "image/png");
+      };
+      img.src = url;
+    }
+
+    initSpectrumPickers();
+    resetSlidersForSelection();
+    updateUndoButton();
+    render();
+  </script>
+</body>
+</html>
