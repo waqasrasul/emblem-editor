@@ -2,7 +2,7 @@
 
 A single-file, touch-first logo and emblem designer. Build circular emblems from editable curve shapes and typographic labels, then export them as clean SVG or high-resolution PNG. No build step, no dependencies beyond web fonts.
 
-​AI & LLM assistance: Large language models assisted with drafting, refining, and testing the single-file interactive editor, including shape editing, snapping logic, and SVG/PNG export. All design decisions, testing, and final reviews were conducted by the author.
+​AI & LLM assistance: Large language models assisted with drafting, refining, and testing the single-file interactive editor, including Bézier shape editing, snapping logic, and SVG/PNG export. All design decisions, testing, and final reviews were conducted by the author.
 
 ## Features
 
