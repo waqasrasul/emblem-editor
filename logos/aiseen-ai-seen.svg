@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" role="img" aria-label="AI Seen monogram logo combining a, i, and Arabic letter seen">
+  <title>AI Seen (aiس) Monogram</title>
+  <desc>Minimalist single-colour deep charcoal monogram combining geometric Latin a and i with a calligraphic Arabic seen (س) bowl.</desc>
+
+  <!-- Subtle outer framing ring matching emblem-editor's 1200x1200 canvas -->
+  <circle cx="600" cy="600" r="500" fill="none" stroke="#18181b" stroke-width="10" opacity="0.14" />
+
+  <!-- Main monogram group (deep charcoal / matte black AI Seen palette) -->
+  <g fill="#141417" stroke="#141417" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Geometric Latin 'a' (left lobe + stem) -->
+    <path d="M 255 445
+             C 305 405, 395 405, 445 455
+             L 445 735
+             L 382 735
+             L 382 698
+             C 356 728, 318 744, 275 744
+             C 212 744, 170 698, 170 628
+             C 170 554, 218 506, 286 506
+             C 328 506, 360 520, 382 544
+             L 382 482
+             C 350 458, 304 456, 268 486 Z" fill-rule="evenodd" />
+    <!-- Counter / aperture of 'a' (evoking sight/lens) -->
+    <circle cx="288" cy="628" r="64" fill="#ffffff" stroke="none" />
+    <circle cx="288" cy="628" r="24" fill="#141417" stroke="none" />
+
+    <!-- Geometric Latin 'i' (stem + sight-dot) -->
+    <rect x="502" y="425" width="66" height="310" rx="18" stroke="none" />
+    <circle cx="535" cy="342" r="42" stroke="none" />
+
+    <!-- Calligraphic Arabic 'س' (Seen) seamlessly emerging from the baseline -->
+    <path d="M 568 672
+             L 618 672
+             L 618 548
+             C 618 528, 650 528, 650 548
+             L 650 672
+             L 702 672
+             L 702 548
+             C 702 528, 734 528, 734 548
+             L 734 672
+             C 790 672, 855 666, 945 642
+             C 988 630, 1020 606, 1034 574
+             C 1044 654, 1018 742, 956 808
+             C 894 874, 804 904, 718 892
+             C 646 882, 602 838, 602 786
+             C 602 752, 626 732, 654 736
+             C 678 740, 690 758, 684 780
+             C 680 794, 666 802, 656 802
+             C 666 826, 696 840, 738 842
+             C 812 846, 888 804, 932 738
+             C 952 708, 962 686, 966 672
+             C 886 710, 796 728, 696 728
+             L 568 728 Z" stroke="none" />
+  </g>
+</svg>
