@@ -2418,74 +2418,94 @@
 
     function getCleanSVGString() {
       const anyClipped = shapes.some(s => s.clipInside !== false);
-      const itemsMarkup = shapes.map(s => {
-        const clipAttr = s.clipInside !== false ? ' clip-path="url(#inner-disc)"' : "";
-        const hasBorder = (s.strokeWidth || 0) > 0;
-        const borderAttr = hasBorder
-          ? ` stroke="${s.strokeColor || "#FAF9F6"}" stroke-width="${s.strokeWidth}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"`
-          : "";
-        if (s.kind === "type-label") {
-          const sx = Math.round((s.scaleX || 1) * 100) / 100;
-          const sy = Math.round((s.scaleY || 1) * 100) / 100;
-          const rot = Math.round((s.rotation || 0) * 10) / 10;
-          const cx = Math.round(s.x * 10) / 10;
-          const cy = Math.round(s.y * 10) / 10;
-          return `    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${s.fill}"${borderAttr} font-family="${escapeXml(s.fontFamily)}" font-size="${s.fontSize || 150}" font-weight="800" transform="translate(${cx} ${cy}) rotate(${rot}) scale(${sx} ${sy}) translate(${-cx} ${-cy})"${clipAttr}>${escapeXml(s.text)}</text>`;
-        }
-        return `    <path d="${buildPathD(s)}" fill="${s.fill}"${borderAttr}${clipAttr} />`;
-      }).join("\n");
-
-      const innerR = Math.round(Math.max(80, outerRingRadius - outerRingWidth / 2) * 10) / 10;
-      const ringR = Math.round(outerRingRadius * 10) / 10;
-      const clipDef = anyClipped
-        ? `  <defs>\n    <clipPath id="inner-disc">\n      <circle cx="500" cy="500" r="${innerR}" />\n    </clipPath>\n  </defs>\n`
-        : "";
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
-${clipDef}  <rect width="1000" height="1000" fill="#FAF9F6" />
-  <g>
-${itemsMarkup}
-  </g>
-  <circle cx="500" cy="500" r="${ringR}" fill="none" stroke="${outerRingColor}" stroke-width="${outerRingWidth}" />
-</svg>`;
+  const itemsMarkup = shapes.map(s => {
+    const clipAttr = s.clipInside !== false ? ' clip-path="url(#inner-disc)"' : '';
+    const strokeW = Number(s.strokeWidth ?? s.borderWidth ?? 0) || 0;
+    const strokeCol = s.strokeColor || s.borderColor || "#111827";
+    const borderAttr = strokeW > 0
+      ? ` stroke="${escapeXml(strokeCol)}" stroke-width="${strokeW}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"`
+      : '';
+    const sx = Number((s.scaleX ?? 1).toFixed(4));
+    const sy = Number((s.scaleY ?? 1).toFixed(4));
+    const rot = Number((s.rotation ?? 0).toFixed(3));
+    const cx = Number((s.x ?? 500).toFixed(2));
+    const cy = Number((s.y ?? 500).toFixed(2));
+    const xform = `transform="translate(${cx} ${cy}) rotate(${rot}) scale(${sx} ${sy}) translate(${-cx} ${-cy})"`;
+    if (s.kind === "type-label") {
+      const fillCol = s.fill || "#111827";
+      const fontSize = Number(s.fontSize) || 150;
+      const fontFamily = s.fontFamily || "sans-serif";
+      return `  <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${escapeXml(fillCol)}"${borderAttr} font-family="${escapeXml(fontFamily)}" font-size="${fontSize}" font-weight="800" ${xform}${clipAttr}>${escapeXml(s.text || "")}</text>`;
     }
+    const fillCol = s.fill || "none";
+    return `  <path d="${buildPathD(s)}" fill="${escapeXml(fillCol)}"${borderAttr} ${xform}${clipAttr} />`;
+  }).join("\n");
+  const ringRadius = Number(typeof outerRingRadius !== "undefined" ? outerRingRadius : 465);
+  const ringWidth = Number(typeof outerRingWidth !== "undefined" ? outerRingWidth : 2);
+  const ringColor = typeof outerRingColor !== "undefined" ? outerRingColor : "#153852";
+  const innerR = Math.round(Math.max(80, ringRadius - ringWidth / 2) * 10) / 10;
+  const ringR = Math.round(ringRadius * 10) / 10;
+  const clipDef = anyClipped
+    ? `  <defs>\n    <clipPath id="inner-disc">\n      <circle cx="500" cy="500" r="${innerR}" />\n    </clipPath>\n  </defs>\n`
+    : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">\n${clipDef}  <rect width="1000" height="1000" fill="#FAF9F6" />\n  <g>\n${itemsMarkup}\n  </g>\n  <circle cx="500" cy="500" r="${ringR}" fill="none" stroke="${escapeXml(ringColor)}" stroke-width="${ringWidth}" />\n</svg>`;
+}
 
-    function copySVGCode() {
-      svgCodeOutput.select();
-      navigator.clipboard.writeText(svgCodeOutput.value);
-    }
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
 
-    function downloadSVG() {
-      const blob = new Blob([getCleanSVGString()], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "emblem.svg";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+function copySVGCode() {
+  const svg = getCleanSVGString();
+  if (typeof svgCodeOutput !== "undefined" && svgCodeOutput) {
+    svgCodeOutput.value = svg;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(svg).catch(() => {});
+  }
+}
 
-    function downloadPNG() {
-      const img = new Image();
-      const svgBlob = new Blob([getCleanSVGString()], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 2000;
-        canvas.height = 2000;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, 2000, 2000);
-        URL.revokeObjectURL(url);
-        canvas.toBlob((pngBlob) => {
-          const pngUrl = URL.createObjectURL(pngBlob);
-          const a = document.createElement("a");
-          a.href = pngUrl;
-          a.download = "emblem.png";
-          a.click();
-          URL.revokeObjectURL(pngUrl);
-        }, "image/png");
-      };
-      img.src = url;
-    }
+function downloadSVG() {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const blob = new Blob([getCleanSVGString()], { type: "image/svg+xml;charset=utf-8" });
+  triggerDownload(blob, `emblem-${stamp}.svg`);
+}
+
+async function downloadPNG() {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const svgText = getCleanSVGString();
+  const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
+  img.decoding = "async";
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2000;
+    canvas.height = 2000;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    canvas.toBlob((pngBlob) => {
+      if (pngBlob) triggerDownload(pngBlob, `emblem-${stamp}.png`);
+    }, "image/png");
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    triggerDownload(svgBlob, `emblem-fallback-${stamp}.svg`);
+  };
+  img.src = url;
+}
 
     initSpectrumPickers();
     resetSlidersForSelection();
