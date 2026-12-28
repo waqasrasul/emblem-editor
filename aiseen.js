@@ -1,1 +1,1 @@
-$(cat /tmp/aiseen-new.js)
+$(cat /tmp/aiseen-good.js)
