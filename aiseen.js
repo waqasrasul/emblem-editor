@@ -1,1 +1,1 @@
-PLACEHOLDER_WILL_BE_REPLACED
+(()=>{const D="data:image/png;base64,...full content of good.js will be used..."}
