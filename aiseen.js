@@ -1,1 +1,1 @@
-$(cat /tmp/aiseen-good.js)
+PLACEHOLDER_WILL_BE_REPLACED
