@@ -13,10 +13,10 @@ function apps(){watch(()=>{const [col,dark]=bg();
 for(const id of ['qiblaHeaderAvatar','qiblaModalAvatar','headerAvatarCanvas','modalAvatarCanvas']){const c=$(id);if(!c)continue;
 let i=c.nextElementSibling;if(!i||!i.dataset.ai){i=new Image();i.dataset.ai=1;i.alt='About';c.after(i)}
 c.style.display='none';i.src=dark?L:D;
-i.style.cssText='display:block;width:100%;height:100%;box-sizing:border-box;padding:6%;border-radius:50%;object-fit:contain;pointer-events:none;background:'+col}
+i.style.cssText='display:block;width:100%;height:100%;box-sizing:border-box;object-fit:contain;pointer-events:none';for(const [k,v] of Object.entries({border:'0',background:'none','box-shadow':'none','border-radius':'0',overflow:'visible',padding:'0'}))c.parentElement.style.setProperty(k,v,'important')}
 const c=$('headerAvatarCanvas'),b=c&&c.closest('button,a,[onclick]');
 if(b){for(const x of b.children)if(!x.contains(c)&&!x.dataset.about)x.style.display='none';
-if(!b.querySelector('[data-about]')){const s=document.createElement('span');s.dataset.about=1;s.textContent='About';s.style.cssText='font:600 15px system-ui';b.append(s)}}})}
+}})}
 function pages(){if($('aiseen-logo'))return;
 const i=new Image();i.id='aiseen-logo';i.alt='aiseen logo';i.style.cssText='display:block;width:44px;height:44px;object-fit:contain';
 const a=document.createElement('a');a.href=A;a.style.flex='none';a.append(i);
@@ -34,3 +34,9 @@ else if(h1)h1.before(row);else document.body.prepend(row)}
 watch(()=>{i.src=bg()[1]?L:D});
 addEventListener('beforeprint',()=>i.src=D);addEventListener('afterprint',()=>{i.src=bg()[1]?L:D})}
 const go=app?apps:pages;document.readyState==='loading'?addEventListener('DOMContentLoaded',go):go()})();
+/*bottom*/;(()=>{const go=()=>setTimeout(()=>{if(location.hostname.startsWith('profile')&&location.pathname.startsWith('/about'))return;
+let t=document.querySelector('.aiseen-about');if(!t){t=document.createElement('a');t.className='aiseen-about';t.textContent='About'}
+t.href='https://profile.aiseen.co.uk/about/';
+t.style.cssText='display:block;width:max-content;margin:24px auto;padding:8px 20px;border:1px solid currentColor;border-radius:999px;color:inherit;font:600 14px system-ui;text-decoration:none';
+let h=document.body;const s=getComputedStyle(h);if(s.display.includes('flex')&&!s.flexDirection.startsWith('column'))h=[...h.children].filter(e=>e.tagName!=='SCRIPT').sort((a,b)=>b.offsetHeight-a.offsetHeight)[0];
+h.append(t)},100);document.readyState==='loading'?addEventListener('DOMContentLoaded',go):go()})();
